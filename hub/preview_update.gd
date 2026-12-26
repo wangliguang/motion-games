@@ -9,6 +9,7 @@ ObjC.unwrap($.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier(
 
 var cache: String
 var bundle := ""
+var running_id := ""
 var busy := false
 var notice := Label.new()
 var hide_notice := Timer.new()
@@ -68,7 +69,8 @@ func _record_running_version() -> void:
 	var initial := _manifest()
 	if initial.is_empty() or not _verified(initial, PLAYER):
 		return
-	# current.json 会在下载完成时前进，不能据此判断运行中的版本。
+	# --check 会写入下载清单。只在启动时从与当前运行包相符的清单记录版本。
+	running_id = initial.id
 	var record := FileAccess.open(cache.path_join("running.json"), FileAccess.WRITE)
 	if record:
 		record.store_string(JSON.stringify({"id": initial.id, "pid": OS.get_process_id(), "version": initial.version}))
@@ -79,11 +81,13 @@ func request_restart() -> void:
 		return
 	busy = true
 	hide_notice.stop()
-	notice.text = "正在检查更新，校验后重启…"
+	notice.text = "正在检查更新…"
 	notice.show()
 	var update := await check_update()
 	if update.is_empty() or update != _manifest() or not _verified(update, update.id):
 		notice.text = "更新检查失败，已保留当前游戏。请稍后重试"
+	elif update.id == running_id or (running_id.is_empty() and _verified(update, PLAYER)):
+		notice.text = "已是最新版"
 	elif _open_app():
 		return
 	else:
@@ -113,7 +117,6 @@ func check_update() -> Dictionary:
 	if not FileAccess.file_exists(launch) or (await _run(launch, ["--check"])).is_empty():
 		bundle = ""
 		return {}
-	# 手动重启也适用于已经是最新版的情况。
 	return _manifest()
 
 func _open_app() -> bool:

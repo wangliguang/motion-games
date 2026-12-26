@@ -4,10 +4,10 @@ const PreviewUpdate = preload("res://hub/preview_update.gd")
 const SwitchKeys = preload("res://hub/switch_keys.gd")
 
 const GAMES := [
-	{"name": "海风跳绳", "controls": "Game", "scene": "res://games/rope/scenes/main.tscn", "size": Vector2i(1280,720),
+	{"name": "海风跳绳", "guide": &"rope", "controls": "Game", "scene": "res://games/rope/scenes/main.tscn", "size": Vector2i(1280,720),
 	"cover": preload("res://hub/rope.png"), "crop": Rect2(340,75,748,421),
 	"gear": "双手柄", "description": "双手转腕，挑战每日目标"},
-	{"name": "JoyFruit", "controls": "GameHud", "scene": "res://games/fruit/scenes/Main.tscn", "size": Vector2i(1920,1080),
+	{"name": "JoyFruit", "guide": &"fruit", "controls": "GameHud", "scene": "res://games/fruit/scenes/Main.tscn", "size": Vector2i(1920,1080),
 	"cover": preload("res://games/fruit/assets/textures/poster.png"), "crop": Rect2(0,0,1672,941),
 	"gear": "单手柄", "description": "挥动切水果，挑战三种玩法"}
 ]
@@ -35,6 +35,15 @@ func _ready() -> void:
 		import_saves(OS.get_user_data_dir())
 	show_lobby()
 	PreviewUpdate.attach(self, guide.preview_restart_requested)
+	if DisplayServer.get_name() == "X11" and get_window().mode == Window.MODE_FULLSCREEN:
+		RenderingServer.frame_post_draw.connect(_sync_fullscreen, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+func _sync_fullscreen() -> void:
+	# X11 窗口管理器有时先分配普通窗口的尺寸，首帧后按所在屏幕校正。
+	var window := get_window()
+	var screen := DisplayServer.screen_get_size(window.current_screen)
+	if window.mode == Window.MODE_FULLSCREEN and window.size != screen:
+		window.size = screen
 
 # 只读取旧工程的白名单文件，已有存档永远优先。
 func import_saves(folder: String) -> void:

@@ -8,6 +8,60 @@ const INK := Color("103451")
 const MINT := Color("abf4e4")
 const GOLD := Color("ffdc45")
 
+# 每一列由标题和按键表组成。大厅高亮卡片时仍显示游戏列表操作。
+const PAGES := {
+	&"lobby": {
+		"left": ["键盘选游戏", [
+			["←  /  ↑", "选择上一款游戏"],
+			["→  /  ↓", "选择下一款游戏"],
+			["A  /  回车", "进入选中的游戏"],
+		]],
+		"right": ["鼠标选游戏", [
+			["移动鼠标", "悬停在卡片上选中游戏"],
+			["单击左键", "点击卡片进入游戏"],
+		]],
+		"hint": "也可以按 ＋、＝ 或 − 进入选中的游戏。",
+	},
+	&"rope": {
+		"left": ["海边与设置", [
+			["←  /  →", "调整每日目标"],
+			["X  /  Y", "查看记录  /  打开设置"],
+			["↑  /  ↓", "选择设置项，按 A 切换"],
+			["L", "查看连接指引"],
+			["R", "重置转腕动作"],
+			["B", "返回上一级，首页回大厅"],
+		]],
+		"right": ["开始跳绳", [
+			["A  /  回车", "开始、继续或再跳一组"],
+			["F  /  J", "左手转腕  /  右手转腕"],
+			["空格 / 单击", "双手一起转腕，跳一次"],
+			["＋ / − / Esc", "暂停或继续"],
+			["B", "暂停时结束本组"],
+			["B", "结算时回到海边"],
+		]],
+		"hint": "模拟双手时，在 0.2 秒内按下 F 和 J，计为一次转腕。",
+	},
+	&"fruit": {
+		"left": ["首页与模式", [
+			["方向键", "选择模式，回车或空格进入"],
+			["A", "追浪挑战"],
+			["L  /  R", "海岛冒险"],
+			["X", "自由畅切"],
+			["Y  /  Shift", "玩法说明  /  连接帮助"],
+			["＋  /  −", "打开设置，↑ ↓ 选择，A 切换"],
+		]],
+		"right": ["挥刀与暂停", [
+			["空格 / 单击", "追浪时挥刀"],
+			["鼠标拖动", "按住左键滑动切水果"],
+			["方向键 / Y", "瞄准  /  准星回中"],
+			["W A S D", "向四个方向快速挥刀"],
+			["长按空格", "蓄力，松开挥刀"],
+			["＋ / − / Esc", "暂停或继续"],
+		]],
+		"hint": "首页可单击模式，B 回大厅。暂停时 A 继续，B 或 X 回首页。结算时 A 重试，B 回首页。",
+	},
+}
+
 const CONFIRM := Rect2(164,588,475,62)
 const CANCEL := Rect2(681,588,435,62)
 
@@ -73,6 +127,27 @@ func _toggle_fullscreen() -> void:
 func line_of_text(value: String, x: int, y: int, size: int, color := Color.WHITE) -> void:
 	draw_string(lobby.font,Vector2(x,y),value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,color)
 
+func page_id() -> StringName:
+	return lobby.GAMES[lobby.selected].guide if lobby.active else &"lobby"
+
+func _column(section: Array, x: int, compact: bool) -> void:
+	line_of_text(section[0], x, 175, 24, MINT)
+	var rows: Array = section[1]
+	var keycap := StyleBoxFlat.new()
+	keycap.bg_color = Color("235574")
+	keycap.set_corner_radius_all(10)
+	var pitch := 45 if compact else 76
+	for i in rows.size():
+		var row: Array = rows[i]
+		var y := (195 if compact else 210) + pitch * i
+		var height := 36 if compact else 51
+		var size := 20 if compact else 23
+		draw_style_box(keycap, Rect2(x,y,146,height))
+		var width: float = lobby.font.get_string_size(row[0], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var baseline := y + (26 if compact else 34)
+		line_of_text(row[0], roundi(x + 73 - width * 0.5), baseline, size, GOLD)
+		line_of_text(row[1], x + 162, baseline, size + 1)
+
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE * get_viewport_rect().size.x / 1280.0)
 	draw_rect(Rect2(0,0,1280,720), Color("03172dcc"))
@@ -80,30 +155,24 @@ func _draw() -> void:
 	panel.bg_color = INK
 	panel.set_corner_radius_all(32)
 	draw_style_box(panel,Rect2(106,42,1068,636))
-	line_of_text("键鼠模拟说明",164,115,40,GOLD)
+	var id := page_id()
+	var page: Dictionary = PAGES[id]
+	var title: String = lobby.GAMES[lobby.selected].name if lobby.active else "游戏列表"
+	line_of_text(title + " · 键鼠操作",154,113,39,GOLD)
 	var modifier := "Command" if OS.has_feature("macos") else "Ctrl"
-	line_of_text(modifier + " + Shift + K   再次查看",720,110,23,MINT)
-	var fullscreen := "F11 或 Control + Command + F" if OS.has_feature("macos") else "F11"
-	var rows := [
-		["通用","A 确认 / 继续 / 重试，B 返回。方向键选择，回车确认，Esc 暂停或返回"],
-		["","＋（也可按 =）或 − 暂停 / 继续。Tab 回大厅，" + fullscreen + " 全屏"],
-		["游戏大厅","左右选游戏，A 或 ＋ / − 进入，也可单击卡片"],
-		["海风跳绳","A 开始，左右调目标，X 记录，Y 设置，L 连接指引，R 重置动作"],
-		["","F / J 分别转动左右手，空格或单击跳一次。暂停后 B 结束本组"],
-		["JoyFruit","A 追浪，L / R 冒险，X 畅切。也可用方向键选模式后回车进入"],
-		["","Y 玩法，轻按 Shift 查看连接帮助，＋ / − 设置。局内 Y 回中"],
-		["","追浪点按空格或单击。其他模式鼠标拖切，或方向键瞄准、WASD 快切"],
-		["","按住空格蓄力，松开挥刀。暂停时 B / X 回首页，结算时 B 回首页"],
-		["游戏设置","上下选择，A 切换，B 返回"],
-	]
-	for i in rows.size():
-		var y := 166 + 36*i
-		line_of_text(rows[i][0],164,y,22,MINT)
-		line_of_text(rows[i][1],325,y,21)
-	draw_line(Vector2(164,515),Vector2(1116,515),Color("44708d"),2)
-	line_of_text("模拟成绩与设置不写入正式存档。重启后恢复手柄操作。",164,566,23,MINT)
+	line_of_text(modifier + " + Shift + K   收起说明",736,108,22,MINT)
+	draw_line(Vector2(154,133),Vector2(1126,133),Color("44708d"),2)
+	_column(page.left, 154, id != &"lobby")
+	_column(page.right, 663, id != &"lobby")
+	line_of_text(page.hint,154,496,20,MINT)
+	draw_line(Vector2(154,515),Vector2(1126,515),Color("44708d"),2)
+	var shortcuts := ["F11 或 Ctrl + Command + F 切换全屏" if OS.has_feature("macos") else "F11 切换全屏"]
+	if lobby.active:
+		shortcuts.append("Tab 回大厅")
 	if preview_restart_requested.has_connections():
-		line_of_text("Command + R  重启并更新",803,566,21,GOLD)
+		shortcuts.append("Command + R 检查更新")
+	shortcuts.append("模拟不写入正式存档")
+	line_of_text("    ·    ".join(shortcuts),164,559,19)
 	_action(CONFIRM, "关闭说明   A / B" if lobby.simulation else "启用模拟   A / 回车", GOLD)
 	_action(CANCEL, "退出模拟并回大厅   退格" if lobby.simulation else "取消   B / Esc", MINT)
 

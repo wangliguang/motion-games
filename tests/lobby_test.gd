@@ -240,7 +240,18 @@ func check_fruit_keys() -> void:
 	check(lobby.active == null and lobby.simulation, "JoyFruit 首页 B 回大厅")
 	tap(KEY_LEFT)
 
+func check_guide(expected: StringName, included: String, excluded: Array) -> void:
+	var current: StringName = lobby.guide.page_id()
+	check(lobby.guide.visible and current == expected, "说明匹配当前场景 " + str(expected))
+	var content := str(lobby.guide.PAGES[current])
+	check(included in content, "说明包含当前操作 " + included)
+	for value: String in excluded:
+		check(value not in content, "说明不混入其他页面操作 " + value)
+
 func run() -> void:
+	check(ProjectSettings.get_setting("display/window/size/mode") == Window.MODE_FULLSCREEN, "默认全屏启动")
+	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("capture"):
+		check(root.mode == Window.MODE_FULLSCREEN, "图形回归确认启动时已进入全屏")
 	lobby = load("res://hub/lobby.tscn").instantiate()
 	root.add_child(lobby)
 	await process_frame
@@ -273,6 +284,7 @@ func run() -> void:
 	check_restart("大厅")
 	tap(KEY_K,true)
 	check(lobby.guide.visible and not lobby.simulation,"仅打开说明")
+	check_guide(&"lobby", "进入选中的游戏", ["转腕", "追浪", "暂停", "挥刀"])
 	check_restart("键鼠说明")
 	tap(KEY_K,true)
 	check(not lobby.guide.visible and not lobby.simulation, "再次按快捷键关闭说明，保持手柄模式")
@@ -355,6 +367,8 @@ func run() -> void:
 	check(game.today == 2,"单击模拟跳跃 today=%d interval=%d focused=%s" % [game.today, Time.get_ticks_msec()-game.last_jump, game.focused])
 	tap(KEY_K,true)
 	check(game.panel == "pause" and lobby.guide.visible,"说明暂停游戏")
+	check_guide(&"rope", "转腕", ["追浪", "挥刀", "选中的游戏"])
+	await shot("rope-guide")
 	tap(KEY_ENTER)
 	tap(KEY_B)
 	check(game.panel == "summary","结束本组")
@@ -365,6 +379,9 @@ func run() -> void:
 	check(lobby.active == null and lobby.simulation,"回到大厅保留模拟")
 	tap(KEY_RIGHT)
 	await shot("second")
+	tap(KEY_K,true)
+	check_guide(&"lobby", "进入选中的游戏", ["转腕", "追浪", "暂停", "挥刀"])
+	tap(KEY_ESCAPE)
 	tap(KEY_ENTER)
 	hud = lobby.active.get_node("GameHud")
 	check(hud.simulation and not hud.save_scores,"模拟分数隔离")
@@ -377,6 +394,7 @@ func run() -> void:
 	tap(KEY_R)
 	check(hud._state == 1 and hud._last_mode == FruitSlicer.Mode.CLASSIC,"键盘开始冒险")
 	tap(KEY_K,true)
+	check_guide(&"fruit", "挥刀", ["跳绳", "转腕", "选中的游戏"])
 	await shot("fruit-help")
 	tap(KEY_SPACE)
 	click(950,790)

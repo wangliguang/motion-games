@@ -70,12 +70,28 @@ func run() -> void:
 	check(DirAccess.rename_absolute(folder.path_join("offline"), folder.path_join("repo")) == OK, "恢复网络")
 	updater.bundle = app
 	await updater.request_restart()
-	check(updater.opens == 2, "恢复后重新下载和校验")
+	check(updater.opens == 2 and updater.running_id == initial.id, "刚下载的新版尚未运行，重试仍能打开")
 	updater.accept = true
 	await updater.request_restart()
-	check(updater.opens == 3 and updater.busy, "已是最新版仍按请求重启")
+	check(updater.opens == 3 and updater.busy, "新版本通过校验后请求重启")
 	updater.request_restart()
 	check(updater.opens == 3 and updater.requests == 5, "等待退出时不重复重启")
+	# 模拟启动器重新链接已校验的运行包，再创建新进程中的更新服务。
+	var cache := updater.cache
+	updater.free()
+	var active := cache.path_join("体感乐园.pck")
+	check(FileAccess.get_file_as_string(active) == "GDPC-old", "检查更新期间不替换正在运行的包")
+	check(DirAccess.copy_absolute(cache.path_join(release + ".pck"), active) == OK, "切换运行包")
+	updater = TestUpdater.new()
+	updater.cache = cache
+	updater.bundle = app
+	updater.accept = true
+	root.add_child(updater)
+	check(updater.running_id == release, "以新进程启动时的清单为准")
+	await updater.request_restart()
+	check(updater.opens == 0 and not updater.busy and updater.notice.text == "已是最新版", "同版只提示，不退出")
+	await updater.request_restart()
+	check(updater.requests == 2 and updater.opens == 0, "再次检查同版仍不重启")
 	var state := FileAccess.open(updater.cache.path_join("current.json"), FileAccess.WRITE)
 	state.store_string('{"id": 7}')
 	state.close()

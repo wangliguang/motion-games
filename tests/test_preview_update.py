@@ -53,7 +53,7 @@ sys.exit(main())
     if (result.returncode or 'FAILED 0' not in result.stdout
             or 'ERROR:' in result.stdout or 'WARNING:' in result.stdout):
         raise SystemExit(1)
-    assert (cache / '体感乐园.pck').read_bytes() == old
+    assert (cache / '体感乐园.pck').read_bytes() == data
 
 
 if __name__ == '__main__':
