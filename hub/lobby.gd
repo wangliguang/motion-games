@@ -9,7 +9,10 @@ const GAMES := [
 	"gear": "双手柄", "description": "双手转腕，挑战每日目标"},
 	{"name": "JoyFruit", "guide": &"fruit", "controls": "GameHud", "scene": "res://games/fruit/scenes/Main.tscn", "size": Vector2i(1920,1080),
 	"cover": preload("res://games/fruit/assets/textures/poster.png"), "crop": Rect2(0,0,1672,941),
-	"gear": "单手柄", "description": "挥动切水果，挑战三种玩法"}
+	"gear": "单手柄", "description": "挥动切水果，挑战三种玩法"},
+	{"name": "双人怪兽大作战", "guide": &"monster", "controls": "Game", "scene": "res://games/monster/main.tscn", "size": Vector2i(1280,720),
+	"cover": preload("res://games/monster/assets/cover.png"), "crop": Rect2(0,0,704,396),
+	"gear": "双手柄", "description": "两人各持一只手柄，冰火合击闯五关"}
 ]
 const SEA := preload("res://games/fruit/assets/textures/sea.png")
 const INK := Color("0c3152")
@@ -93,11 +96,11 @@ func _on_guide_visibility_changed() -> void:
 		controls.set_guide_open(guide.visible)
 
 func visible_games() -> Array:
-	var first := selected - selected % 2
-	return range(first, mini(GAMES.size(), first + 2))
+	var first := selected - selected % 3
+	return range(first, mini(GAMES.size(), first + 3))
 
 func card_rect(index: int) -> Rect2:
-	return Rect2(98 + 564 * (index % 2), 175 - (12 if selected == index else 0), 520, 390)
+	return Rect2(44 + 408 * (index % 3), 211 - (12 if selected == index else 0), 376, 315)
 
 func _select_game(index: int) -> void:
 	if index == selected: return
@@ -160,7 +163,7 @@ func _draw() -> void:
 	if active: return
 	draw_texture_rect(SEA, Rect2(0,0,1280,720), false)
 	draw_rect(Rect2(0,0,1280,720),Color("06406c40"))
-	label("体感乐园", 640, 80, 68, PAPER, 12)
+	label("体感乐园", 640, 94, 68, PAPER, 12)
 	for i in visible_games():
 		var game: Dictionary = GAMES[i]
 		var r := card_rect(i)
@@ -169,14 +172,14 @@ func _draw() -> void:
 		box(r.grow(10), INK, 32)
 		box(r.grow(5), GOLD if i == selected else Color("bbebf5"), 27)
 		box(r, PAPER, 24)
-		draw_texture_rect_region(game.cover,Rect2(p + Vector2(12,12),Vector2(496,279)),game.crop)
-		label(game.name,p.x+130,p.y+339,36,INK)
-		box(Rect2(p+Vector2(360,315),Vector2(132,48)),INK,24)
-		label(game.gear,p.x+426,p.y+339,22,PAPER)
+		draw_texture_rect_region(game.cover,Rect2(p + Vector2(12,12),Vector2(352,198)),game.crop)
+		label(game.name,p.x+188,p.y+241,29,INK)
+		box(Rect2(p+Vector2(134,268),Vector2(108,36)),INK,18)
+		label(game.gear,p.x+188,p.y+285,19,PAPER)
 		if i == selected:
-			box(Rect2(p+Vector2(163,-23),Vector2(194,51)),INK,25)
-			label("▶   进入游戏",p.x+260,p.y+2,23,GOLD)
-	label(GAMES[selected].description,640,602,27,PAPER,6)
+			box(Rect2(p+Vector2(91,-23),Vector2(194,51)),INK,25)
+			label("▶   进入游戏",p.x+188,p.y+2,23,GOLD)
+	label(GAMES[selected].description,640,586,27,PAPER,6)
 	box(Rect2(128,636,1024,60),INK,30)
 	var hint := "左右拨动摇杆选择     ·     A 或 ＋ / − 进入     ·     游戏首页按 B 返回"
 	if not simulation and Input.get_connected_joypads().is_empty():

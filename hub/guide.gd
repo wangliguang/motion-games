@@ -60,6 +60,25 @@ const PAGES := {
 		]],
 		"hint": "首页可单击模式，B 回大厅。暂停时 A 继续，B 或 X 回首页。结算时 A 重试，B 回首页。",
 	},
+	&"monster": {
+		"left": ["冒险与防御", [
+			["A  /  回车", "开始、继续、下一关或重试"],
+			["B", "返回，首页回大厅"],
+			["Y  /  Shift", "玩法  /  连接帮助"],
+			["＋  /  −", "首页设置，局内暂停或继续"],
+			["↑  /  ↓", "选择设置项，按 A 切换"],
+			["L  /  R", "左盾  /  右盾，首页 R 重校"],
+		]],
+		"right": ["双人出招", [
+			["F  /  J", "火球  /  冰箭，连发三次暴雪"],
+			["G  /  H", "烈焰横扫  /  冰封"],
+			["V", "地震"],
+			["D  /  K", "按住蓄力，再按 F  /  J"],
+			["空格", "两人同时挥击"],
+			["鼠标单击", "点左半边发火球，右半边冰箭"],
+		]],
+		"hint": "两人相隔 0.3 秒内挥击可合击，第三次召唤神龙。伙伴倒下后，另一人挥三次救援。Esc 暂停或返回。",
+	},
 }
 
 const CONFIRM := Rect2(164,588,475,62)
@@ -71,7 +90,7 @@ func _confirm() -> void:
 
 func _input(event: InputEvent) -> void:
 	var key_down: bool = event is InputEventKey and event.pressed and not event.echo
-	# 云端试玩的应用快捷键先于键鼠开关和两款游戏的 R 动作。
+	# 云端试玩的应用快捷键先于键鼠开关和各游戏的 R 动作。
 	if event is InputEventKey and event.keycode == KEY_R and event.meta_pressed and preview_restart_requested.has_connections():
 		get_viewport().set_input_as_handled()
 		if key_down and not (event.shift_pressed or event.alt_pressed or event.ctrl_pressed):

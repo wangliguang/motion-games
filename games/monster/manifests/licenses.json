@@ -1,0 +1,8 @@
+{
+  "date":"2026-12-26",
+  "scope":"私人试玩，无采购",
+  "sources":[
+    {"group":"imagegen","source":"本次 imagegen 生成记录，见 prompts.json","processing":"原尺寸导入，Godot 切片。封面用引擎渲染","license":"unknown","plan":"unknown","commercial_use":"unknown","attribution":"unknown"},
+    {"group":"shared","source":"本仓库 JoyFruit，见 ../../fruit/manifests/licenses.json 和 ../../fruit/CREDITS.md","processing":"直接引用原路径，音量与播放速度在运行时设置","license":"手柄图与部分音效为项目自制，Sound 生成部分许可 unknown","commercial_use":"unknown"}
+  ]
+}
