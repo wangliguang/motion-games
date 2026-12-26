@@ -71,6 +71,18 @@ func check_rope_keys() -> void:
 	tap(KEY_DOWN)
 	tap(KEY_A)
 	check(game.panel == "settings" and game.muted, "Y 设置，上下选择，A 切换静音")
+	await process_frame
+	await process_frame
+	var music: AudioStreamPlayer = game.music
+	check(music.playing and not music.stream_paused, "音效关闭时仍可播放音乐")
+	tap(KEY_DOWN)
+	await shot("rope-music")
+	tap(KEY_A)
+	await process_frame
+	await process_frame
+	check(music.stream_paused and not game.music_enabled and game.file.is_empty(), "试玩可独立关闭配乐且不写正式存档")
+	tap(KEY_A)
+	tap(KEY_UP)
 	tap(KEY_UP)
 	tap(KEY_B)
 	tap(KEY_L)
@@ -109,6 +121,7 @@ func check_rope_keys() -> void:
 	tap(KEY_B)
 	await process_frame
 	check(lobby.active == null and lobby.simulation, "跳绳首页 B 回大厅")
+	check(not is_instance_valid(music), "回大厅释放跳绳配乐")
 
 func check_fruit_keys() -> void:
 	tap(KEY_RIGHT)

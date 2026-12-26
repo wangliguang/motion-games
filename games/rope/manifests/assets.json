@@ -38,5 +38,13 @@
     "依赖": [
       "scripts/pier_art.gd", "scripts/pier_ui.gd"
     ]
+  },
+  {
+    "id": "pier_breeze",
+    "path": "assets/pier_breeze.ogg",
+    "用途": "海风跳绳每日版背景音乐《海湾轻跳》",
+    "规格": "64 秒，120 BPM，32 小节，双声道 48 kHz Ogg Vorbis",
+    "绑定": "Game/Music",
+    "验收": "首尾连续，进入对局渐强，落地与达标提示清晰可辨。暂停保留播放位置，回大厅释放。"
   }
 ]

@@ -14,6 +14,7 @@ var fx := preload("res://games/rope/scripts/impact.gd").new()
 var hands: Array[Wrist] = []
 var stamps: Array[int] = [-1,-1]
 var last_jump := -1
+enum Setting { SENSITIVITY, SOUND, MUSIC, VIBRATION, REDUCED, OUTFIT }
 var setting_row := 0
 var pairing_help := false
 var pair_confirmed := false
@@ -29,6 +30,10 @@ var today := 0
 var goal := 100
 var config := ConfigFile.new()
 var muted := false
+var music_enabled := true
+@onready var music: AudioStreamPlayer = $Music
+const MUSIC_PLAY_DB := -7.0
+const MUSIC_MENU_DB := -13.0
 var vibration := true
 var easy := true
 var reduced := false
@@ -53,6 +58,7 @@ func _ready() -> void:
 	goal = config.get_value("prefs","goal",100)
 	if goal not in TARGETS: goal=100
 	muted = config.get_value("prefs","muted",false)
+	music_enabled = config.get_value("prefs","music_enabled",not muted)
 	vibration = config.get_value("prefs","vibration",true)
 	easy = config.get_value("prefs","easy",true)
 	reduced = config.get_value("prefs","reduced",false)
@@ -60,6 +66,7 @@ func _ready() -> void:
 	add_child(fx)
 	fx.muted=muted
 	for track: AudioStreamPlayer in fx.tracks.values(): track.volume_db=-6.5
+	fx.tracks["launch"].volume_db = -10.5
 	for i in 2:
 		var hand := Wrist.new()
 		hand.keyboard=false
@@ -76,6 +83,21 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_connection)
 	scan()
 
+# 配乐随场景释放，暂停时保留播放位置。跳跃判定不依赖音乐时钟。
+func _process(delta: float) -> void:
+	if not music_enabled or not focused or guide_open or connecting() or session.state == &"paused":
+		if music.playing and not music.stream_paused:
+			music.stream_paused = true
+			music.volume_db = -40.0
+		return
+	if music.stream_paused:
+		music.stream_paused = false
+	if not music.playing:
+		music.play()
+	var target := MUSIC_PLAY_DB if session.state == &"playing" else MUSIC_MENU_DB
+	if music.volume_db != target:
+		music.volume_db = move_toward(music.volume_db, target, 42.0 * delta)
+
 func load_day(date: String) -> void:
 	if day==date: return
 	day=date
@@ -88,7 +110,7 @@ func date_back(days: int) -> String:
 func save() -> void:
 	config.set_value("jumps",day,today)
 	config.set_value("targets",day,goal)
-	for prop in ["goal","muted","easy","vibration","reduced","outfit"]:
+	for prop in ["goal","muted","music_enabled","easy","vibration","reduced","outfit"]:
 		config.set_value("prefs",prop,get(prop))
 	if file!="": save_failed=config.save(file)!=OK
 
@@ -98,18 +120,19 @@ func change_goal(step: int) -> void:
 
 func option(row: int) -> void:
 	match row:
-		0:
+		Setting.SENSITIVITY:
 			easy=not easy
 			for h in hands: h.detector.threshold=2.0 if easy else 3.0
-		1:
+		Setting.SOUND:
 			muted=not muted
 			fx.muted=muted
 			if muted: fx.stop()
-		2:
+		Setting.MUSIC: music_enabled = not music_enabled
+		Setting.VIBRATION:
 			vibration=not vibration
 			if not vibration: stop_rumble()
-		3: reduced=not reduced
-		4: outfit=(outfit+1)%3
+		Setting.REDUCED: reduced=not reduced
+		Setting.OUTFIT: outfit=(outfit+1)%3
 	save()
 
 func _connection(_id: int,_connected: bool) -> void:
@@ -290,7 +313,7 @@ func _physics_process(delta: float) -> void:
 
 func navigate(dx: int,dy: int) -> void:
 	if panel=="settings":
-		setting_row=posmod(setting_row+dy,5)
+		setting_row=posmod(setting_row+dy,Setting.size())
 	elif panel=="" and dx!=0:
 		change_goal(dx)
 

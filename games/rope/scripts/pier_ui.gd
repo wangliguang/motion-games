@@ -14,7 +14,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var state := [g.panel,g.session.state,g.session.score,g.session.best_combo,g.today,g.goal,
 		g.day,g.setting_row,g.pairing_help,g.pair_confirmed,g.connection_issue,g.hint_time>0,g.hint,g.celebrate,g.pop,g.outfit,g.reduced,g.easy,g.vibration,
-		g.muted,g.save_failed]
+		g.muted,g.music_enabled,g.save_failed]
 	for h in g.hands:
 		state.append(h.device)
 		state.append(h.calibrated)
@@ -130,14 +130,15 @@ func overlay() -> void:
 			txt("今天" if i==6 else day.substr(5).replace("-","/"),x,528,19)
 		txt("绿色代表达成当日目标",640,585,19,TEAL)
 	elif g.panel=="settings":
-		var names:=["转腕灵敏度","音效","双手震动","减少动效","毛线帽配色"]
-		var values:=["轻柔" if g.easy else "标准","关" if g.muted else "开","开" if g.vibration else "关","开" if g.reduced else "关",["珊瑚红","薄荷绿","葡萄紫"][g.outfit]]
-		for i in 5:
-			var y:=207+i*73
+		var names:=["转腕灵敏度","音效","背景音乐","双手震动","减少动效","毛线帽配色"]
+		var values:=["轻柔" if g.easy else "标准","关" if g.muted else "开","开" if g.music_enabled else "关",
+			"开" if g.vibration else "关","开" if g.reduced else "关",["珊瑚红","薄荷绿","葡萄紫"][g.outfit]]
+		for i in names.size():
+			var y:=195+i*61
 			var selected:=i==g.setting_row
-			pill(358,y,564,64,TEAL if selected else Color("e5f4f0"),18)
-			txt(names[i],476,y+41,23,WHITE if selected else NAVY)
-			txt(values[i],824,y+41,22,WHITE if selected else TEAL,false,1)
+			pill(358,y,564,54,TEAL if selected else Color("e5f4f0"),18)
+			txt(names[i],476,y+35,23,WHITE if selected else NAVY)
+			txt(values[i],824,y+35,22,WHITE if selected else TEAL,false,1)
 		txt("左摇杆上下选择    ·    A 切换    ·    B 返回",640,595,19,TEAL)
 	else:
 		txt(str(g.session.score),640,321,112,NAVY,true)
