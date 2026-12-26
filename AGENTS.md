@@ -23,11 +23,13 @@
 
 云端完整测试用 `bash cloud/build.sh "$(mktemp -d /workspace/scratch/motion.XXXXXX)"`。调试使用 `"$GODOT" --path . -- --playtest`，无图形界面时使用 `bash tests/run.sh`。交付时将已验证的变更合入 main。GitHub Actions 自动运行测试、导出并试启动，通过后更新 playtest。检查工作流结果以及 playtest 分支 version.json 的 commit 是否与 main 一致。失败时保留上次可玩版本，可从 Actions 手动重跑 main。不要从开发机直接上传试玩包。禁止把个人凭据写入仓库。
 
+每次修改提交后，按[技能中的试玩重启流程](addons/motion_game_core/.agents/skills/godot-motion-game-asset-pipeline/references/version-management.md#体感乐园提交后重启试玩)跟进到发布成功。连接到目标 Mac 时执行 `./cloud/restart-mac.command --once <完整源码SHA>`，正常重启「体感乐园·云端试玩」并核对新进程和运行包。若本机工具已完成重启则只核实结果。未连接 Mac 时明确报告重启未核实。
+
 Mac 仅需双击「体感乐园·云端试玩」并使用已登录的 GitHub 账号。应用按本机 CPU 架构封装，复用已有的 Godot 正式版运行程序。只有变更运行程序时才需重新制作 Mac 入口。使用正式包的手柄默认操作和隐藏键鼠模拟。
 
 ### 原有 macOS 开发流程
 
-Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，30f825887c787c74f7f516f638a5901aff371f73。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
+Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，e1e8a97d18d289cd020a3f5c5e12e41070066f23。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
 
 ```sh
 git submodule update --init -- addons/motion_game_core

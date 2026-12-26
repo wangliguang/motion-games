@@ -28,3 +28,9 @@ Mac 双击「体感乐园·云端试玩」。应用从私有 playtest 分支检�
 日常开发、模拟和回归测试在 Codex Cloud 的 `motion-games` 环境完成，见[工程说明](AGENTS.md)。更新 `main` 后，[GitHub Actions](https://github.com/wangliguang/motion-games/actions/workflows/playtest.yml) 自动测试并发布。可在[版本记录](https://github.com/wangliguang/motion-games/blob/playtest/version.json)核对已发布的源码提交。
 
 旧项目存档会在首次正常启动时自动复制，已存在的新进度不会被覆盖。
+
+### 发布后自动重启试玩
+
+先在 Mac 打开过一次「体感乐园·云端试玩」，然后双击 [restart-mac.command](cloud/restart-mac.command)。工具会核对并重启到最新已发布版本。保持终端窗口打开，它会每分钟检查一次，发现新版且下载校验通过后再重启。网络异常或尚未发布时保留当前窗口。重启会中断当前对局，键鼠试玩需要重新启用。
+
+按 **Control + C** 停止检查。工具不会安装开机启动项。只想切换一次版本时，在项目根目录运行 `./cloud/restart-mac.command --once "$(git rev-parse HEAD)"`。
