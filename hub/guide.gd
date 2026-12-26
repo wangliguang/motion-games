@@ -15,7 +15,7 @@ func _confirm() -> void:
 
 func _input(event: InputEvent) -> void:
 	var key_down: bool = event is InputEventKey and event.pressed and not event.echo
-	if key_down and event.keycode == KEY_K and event.ctrl_pressed and event.shift_pressed:
+	if key_down and event.keycode == KEY_K and event.shift_pressed and event.is_command_or_control_pressed():
 		get_viewport().set_input_as_handled()
 		visible = not visible
 		if visible:
@@ -56,7 +56,8 @@ func _draw() -> void:
 	panel.set_corner_radius_all(32)
 	draw_style_box(panel,Rect2(106,42,1068,636))
 	line_of_text("键鼠模拟说明",164,115,40,GOLD)
-	line_of_text("Ctrl + Shift + K   再次查看",777,110,23,MINT)
+	var modifier := "Command" if OS.has_feature("macos") else "Ctrl"
+	line_of_text(modifier + " + Shift + K   再次查看",720,110,23,MINT)
 	var rows := [
 		["游戏大厅","方向键选择，回车进入，或单击卡片。Tab 随时回大厅"],
 		["海风跳绳","回车开始，空格或单击跳一次，F / J 分别模拟左右手"],

@@ -20,7 +20,8 @@ func tap(code: Key, chord := false) -> void:
 		key.keycode = code
 		key.physical_keycode = code
 		key.pressed = down
-		key.ctrl_pressed = chord
+		key.meta_pressed = chord and OS.has_feature("macos")
+		key.ctrl_pressed = chord and not OS.has_feature("macos")
 		key.shift_pressed = chord
 		root.push_input(key)
 
@@ -72,6 +73,9 @@ func run() -> void:
 	check(lobby.selected == 0 and lobby.active == null and not lobby.guide.visible,"大厅键鼠默认锁定")
 	tap(KEY_K,true)
 	check(lobby.guide.visible and not lobby.simulation,"仅打开说明")
+	tap(KEY_K,true)
+	check(not lobby.guide.visible and not lobby.simulation, "再次按快捷键关闭说明，保持手柄模式")
+	tap(KEY_K,true)
 	await shot("help")
 	tap(KEY_RIGHT)
 	button(JOY_BUTTON_A)
@@ -80,6 +84,19 @@ func run() -> void:
 	check(not lobby.guide.visible and not lobby.simulation,"取消保持锁定")
 	hover(920,300)
 	check(lobby.selected == 0,"纯手柄模式忽略鼠标移动")
+	tap(KEY_K,true)
+	tap(KEY_ENTER)
+	check(lobby.simulation and not lobby.guide.visible and lobby.active == null, "回车启用模拟，留在大厅")
+	tap(KEY_RIGHT)
+	check(lobby.selected == 1, "右键选中 JoyFruit")
+	tap(KEY_LEFT)
+	check(lobby.selected == 0, "左键选中海风跳绳")
+	tap(KEY_ENTER)
+	check(lobby.active != null and lobby.active.has_node("Game") and not lobby.controls.connecting(), "回车进入海风跳绳模拟")
+	tap(KEY_TAB)
+	await process_frame
+	tap(KEY_K,true)
+	tap(KEY_BACKSPACE)
 	tap(KEY_K,true)
 	click(355,616)
 	check(lobby.simulation and not lobby.guide.visible and lobby.active == null, "点击隐藏说明中的启用按钮")

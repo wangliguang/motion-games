@@ -103,7 +103,7 @@ def main():
     args = [str(PLAYER)]
     if '--smoke' in sys.argv:
         args += ['--quit-after', '120']
-    # 默认保留手柄模式，未连接时可按 Ctrl + Shift + K 再回车。
+    # 默认保留手柄模式，未连接时可按 Command + Shift + K 再回车。
     if '--playtest' in sys.argv:
         args += ['--', '--playtest']
     os.execv(PLAYER, args)
