@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 python3 tests/test_restart_mac.py
 GODOT="${GODOT:-$HOME/Applications/Godot-arch/$(uname -m)/Godot.app/Contents/MacOS/Godot}"
+GODOT="$GODOT" python3 tests/test_preview_update.py
 logs=$(mktemp -d)
 echo "$logs"
 failed=0
