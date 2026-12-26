@@ -176,7 +176,7 @@ func connect_guide() -> void:
 	var ready:=g.ready_pair()
 	var paused:=g.session.state==&"paused"
 	var title:="连接左右 Joy-Con"
-	if paused and not ready: title="本组已暂停，请重新连接"
+	if paused and not ready and not g.pairing_help: title="本组已暂停，请重新连接"
 	elif ready and not g.pairing_help: title="两只手柄已就绪"
 	txt(title,640,165,37,NAVY,false,1)
 	pill(182,202,391,308,Color("e5f5f3"),30)
@@ -202,6 +202,7 @@ func connect_guide() -> void:
 	if ready:
 		msg="按右手柄 A 键"+("继续本组" if paused else "确认连接")
 		if g.pairing_help: msg="B 返回    ·    R 重新校准"
+	if g.simulation: msg="B 返回    ·    R 重置动作"
 	pill(248,537,784,69,CORAL if ready else NAVY)
 	txt(msg,640,581,24,WHITE,false,1)
 

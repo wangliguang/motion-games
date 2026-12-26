@@ -37,11 +37,11 @@ func _run_tests() -> void:
 		event.button_index = button
 		hud._unhandled_input(event)
 		_check(not mouse.enabled and pad.enabled, "D-pad cannot enable mouse")
-	for code in [KEY_M,KEY_C,KEY_Z,KEY_ENTER,KEY_SPACE,KEY_O,KEY_G]:
+	for code in [KEY_A,KEY_B,KEY_X,KEY_Y,KEY_L,KEY_R,KEY_EQUAL,KEY_MINUS,KEY_ENTER,KEY_SPACE,KEY_SHIFT]:
 		var key := InputEventKey.new()
 		key.pressed = true
 		key.keycode = code
-		hud._unhandled_input(key)
+		root.push_input(key)
 	_check(not mouse.enabled and hud._state == 0 and hud._overlay == 0, "blocked desktop shortcuts")
 	_check(hud._device_connected and hud._device_name == "Nintendo Switch Pro Controller", "status")
 	event.button_index = JOY_BUTTON_Y
@@ -140,9 +140,9 @@ func _run_tests() -> void:
 	var esc: InputEventKey = InputEventKey.new()
 	esc.pressed = true
 	esc.keycode = KEY_ESCAPE
-	hud._unhandled_input(esc)
+	root.push_input(esc)
 	_check(not hud._paused, "ESC blocked in controller mode")
-	hud._unhandled_input(esc)
+	root.push_input(esc)
 	_check(not hud._paused, "ESC remains blocked")
 
 	# ---- Single Joy-Con hard gate: other pads can never hijack input ----

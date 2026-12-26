@@ -55,7 +55,7 @@ func _run() -> void:
 	var frozen := game._run_time
 	game._physics_process(2.5)
 	_check(game._run_time == frozen and game.is_paused(), "pause freezes wave")
-	_tap(KEY_Q)
+	_tap(KEY_B)
 	_tap(KEY_ENTER)
 	var stages := [0, 0, 0]
 	for tick in 2702:
@@ -102,7 +102,7 @@ func _run() -> void:
 	_check(game._score == reference + 32, "releasing rearms stick")
 	game.abort_to_title()
 	hud._set_input_mode(GameHud.INPUT_MOUSE)
-	_tap(KEY_C)
+	_tap(KEY_R)
 	var point := Vector2(960, 540)
 	game._fruits.append(game._make_fruit(point, Vector2.ZERO, 1, false, ""))
 	var motion := InputEventMouseMotion.new()

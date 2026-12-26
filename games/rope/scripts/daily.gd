@@ -1,5 +1,7 @@
 extends Node
 
+const SwitchKeys = preload("res://hub/switch_keys.gd")
+
 signal return_requested
 var simulation := false
 var guide_open := false
@@ -136,7 +138,7 @@ func ready_pair() -> bool:
 	return hands.size()==2 and hands[0].device>=0 and hands[1].device>=0 and hands[0].device!=hands[1].device and hands[0].calibrated and hands[1].calibrated
 
 func connecting() -> bool:
-	return not simulation and (pairing_help or not pair_confirmed or not ready_pair())
+	return pairing_help or (not simulation and (not pair_confirmed or not ready_pair()))
 
 func _status(_message: String) -> void:
 	if not ready_pair():
@@ -378,19 +380,20 @@ func _simulate(event: InputEvent) -> void:
 		code = event.keycode
 	else:
 		return
-	match code:
-		KEY_F, KEY_J, KEY_SPACE:
-			var swing := {"action": &"swing", "source": &"simulation", "time_ms": Time.get_ticks_msec()}
-			if code != KEY_J: handle(swing, 0)
-			if code != KEY_F: handle(swing, 1)
-		KEY_LEFT: navigate(-1,0)
-		KEY_RIGHT: navigate(1,0)
-		KEY_UP: navigate(0,-1)
-		KEY_DOWN: navigate(0,1)
-		KEY_X: _menu_button(JOY_BUTTON_X)
-		KEY_Y: _menu_button(JOY_BUTTON_Y)
-		KEY_ENTER, KEY_KP_ENTER: _menu_button(JOY_BUTTON_A)
-		KEY_Q: _menu_button(JOY_BUTTON_B)
-		KEY_ESCAPE:
-			if panel == "": pause_game()
-			else: close_page()
+	if code in [KEY_F, KEY_J, KEY_SPACE]:
+		var swing := {"action": &"swing", "source": &"simulation", "time_ms": Time.get_ticks_msec()}
+		if code != KEY_J: handle(swing, 0)
+		if code != KEY_F: handle(swing, 1)
+		return
+	if code == KEY_ESCAPE:
+		var toggle_pause := not pairing_help and (panel == "pause" or session.state == &"playing")
+		_menu_button(JOY_BUTTON_START if toggle_pause else JOY_BUTTON_B)
+		return
+	var button := SwitchKeys.button(code)
+	if button == JOY_BUTTON_RIGHT_SHOULDER:
+		# 清除尚未配对的转腕，保留上一跳的冷却时间。
+		stamps.fill(-1)
+		hint = "转腕动作已重置"
+		hint_time = 1.0
+	else:
+		_menu_button(button)

@@ -4,12 +4,14 @@
 class_name GameHud
 extends Node2D
 
+const SwitchKeys = preload("res://hub/switch_keys.gd")
+
 @export var slicer_path: NodePath
 @export var mouse_provider_path: NodePath
 @export var gamepad_provider_path: NodePath
 @export var sound_bank_path: NodePath
 
-const SETTING_KEYS: Array[Key] = [KEY_B, KEY_V, KEY_J]
+enum Setting { MUSIC, VOICE, REDUCED_MOTION }
 const SETTINGS_PATH: String = "user://joyfruit_settings.cfg"
 const SAVE_PATH: String = "user://joyfruit_best.cfg"
 const DESIGN: Vector2 = Vector2(1920.0, 1080.0)
@@ -51,6 +53,7 @@ signal return_requested
 var simulation := false
 var _setting_row := 0
 var _stick_down := false
+var _shift_pending := false
 var _input_mode: int = INPUT_GAMEPAD
 var _mouse_provider: VirtualInputProvider = null
 var _gamepad_provider: SwitchGamepadProvider = null
@@ -84,7 +87,6 @@ func _ready() -> void:
 		_device_name = _gamepad_provider.get_device_name()
 		_device_connected = not _device_name.is_empty()
 		_devices = _gamepad_provider.get_devices()
-		_bound_side = _gamepad_provider.get_bound_side()
 		if not _gamepad_provider.devices_changed.is_connected(_on_devices_changed):
 			_gamepad_provider.devices_changed.connect(_on_devices_changed)
 	_apply_input_mode()
@@ -104,6 +106,7 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _slicer != null:
+		_shift_pending = false
 		_pause()
 
 func _on_controller_lost() -> void:
@@ -123,74 +126,68 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- input ----
 
+# 在体感输入节点处理空格蓄力和 WASD 之前消费菜单按键。
+func _input(event: InputEvent) -> void:
+	if _input_mode != INPUT_MOUSE or _slicer == null: return
+	if event is InputEventMouseButton and event.pressed:
+		_shift_pending = false
+	if not event is InputEventKey or event.echo: return
+	var code: Key = event.keycode
+	var home := _state == 0 and _overlay == OVERLAY_NONE
+	if code == KEY_SHIFT:
+		# Shift + = 和打开模拟说明的组合键都不应触发摇杆按下。
+		if event.pressed:
+			_shift_pending = home and not (event.ctrl_pressed or event.meta_pressed or event.alt_pressed)
+		else:
+			if _shift_pending and home:
+				_handle_button(SwitchKeys.button(code))
+			_shift_pending = false
+		get_viewport().set_input_as_handled()
+		return
+	if not event.pressed: return
+	_shift_pending = false
+	var playing := _state == FruitSlicer.RunState.PLAYING and not _paused
+	if playing and code in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_SPACE]:
+		return
+	get_viewport().set_input_as_handled()
+	if home:
+		if code in [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
+			var step := -1 if code in [KEY_UP, KEY_LEFT] else 1
+			_home_choice = posmod(_home_choice + step, HOME_MODES.size())
+			return
+		if code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			_slicer.start_run(HOME_MODES[_home_choice])
+			return
+	var button := SwitchKeys.button(code)
+	if code == KEY_ESCAPE:
+		button = JOY_BUTTON_START if _state == 1 else JOY_BUTTON_B
+	elif code == KEY_SPACE and (_paused or _state == 2):
+		button = JOY_BUTTON_A
+	_handle_button(button)
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _slicer == null:
-		return
-	if (event is InputEventKey or event is InputEventMouse) and _input_mode != INPUT_MOUSE:
-		return
+	if _slicer == null: return
 	if event is InputEventJoypadMotion:
-		if not _gamepad_provider.is_bound_device(event.device) or _overlay != OVERLAY_SETTINGS: return
+		if _input_mode != INPUT_GAMEPAD or _overlay != OVERLAY_SETTINGS: return
+		if not _gamepad_provider.is_bound_device(event.device): return
 		if event.axis in [JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_Y]:
 			if absf(event.axis_value) < 0.35: _stick_down = false
 			elif absf(event.axis_value) > 0.7 and not _stick_down:
-				_setting_row = posmod(_setting_row + (1 if event.axis_value > 0 else -1), SETTING_KEYS.size())
+				_handle_button(JOY_BUTTON_DPAD_DOWN if event.axis_value > 0 else JOY_BUTTON_DPAD_UP)
 				_stick_down = true
 		return
 	if event is InputEventJoypadButton:
 		if _input_mode != INPUT_GAMEPAD or not event.pressed or not _pad_event_allowed(event): return
+		var button: int = event.button_index
 		if _bound_side == "L":
-			event = event.duplicate()
-			event.button_index = {JOY_BUTTON_DPAD_RIGHT: JOY_BUTTON_A, JOY_BUTTON_DPAD_LEFT: JOY_BUTTON_B,
-				JOY_BUTTON_DPAD_UP: JOY_BUTTON_X, JOY_BUTTON_DPAD_DOWN: JOY_BUTTON_Y}.get(event.button_index,event.button_index)
-	if _paused:
-		_handle_pause_input(event)
-		return
-	if event is InputEventJoypadButton:
-		var pad: InputEventJoypadButton = event as InputEventJoypadButton
-		if _overlay != OVERLAY_NONE:
-			match pad.button_index:
-				JOY_BUTTON_B, JOY_BUTTON_Y: _close_overlay()
-				JOY_BUTTON_DPAD_UP: _setting_row = posmod(_setting_row - 1, SETTING_KEYS.size())
-				JOY_BUTTON_DPAD_DOWN: _setting_row = posmod(_setting_row + 1, SETTING_KEYS.size())
-				JOY_BUTTON_A:
-					if _overlay == OVERLAY_SETTINGS: _toggle_setting(SETTING_KEYS[_setting_row])
-					else: _close_overlay()
-			get_viewport().set_input_as_handled()
-			return
-		# Immediate key feedback: the connect card shows the detected button.
-		_pad_test_text = ("已响应：" if _zh else "RESPONDED: ") + _button_name(pad.button_index)
+			button = {JOY_BUTTON_DPAD_RIGHT: JOY_BUTTON_A, JOY_BUTTON_DPAD_LEFT: JOY_BUTTON_B,
+				JOY_BUTTON_DPAD_UP: JOY_BUTTON_X, JOY_BUTTON_DPAD_DOWN: JOY_BUTTON_Y}.get(button, button)
+		_pad_test_text = ("已响应：" if _zh else "RESPONDED: ") + _button_name(button)
 		_pad_test_timer = 1.6
-		if _state == 0:
-			if pad.button_index == JOY_BUTTON_B:
-				return_requested.emit()
-			elif pad.button_index in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
-				_open_overlay(OVERLAY_TROUBLESHOOT)
-			elif pad.button_index == JOY_BUTTON_Y:
-				_open_overlay(OVERLAY_GUIDE)
-			elif pad.button_index in [JOY_BUTTON_START, JOY_BUTTON_BACK]:
-				_open_overlay(OVERLAY_SETTINGS)
-			elif not _device_connected:
-				_flash_hint(_text("尚未检测到手柄，请先在电脑上完成蓝牙连接", "CONNECT THE JOY-CON OVER BLUETOOTH FIRST"))
-			elif pad.button_index == JOY_BUTTON_A:
-				_slicer.start_run(FruitSlicer.Mode.SURF)
-			elif pad.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
-				_slicer.start_run(FruitSlicer.Mode.CLASSIC)
-			elif pad.button_index == JOY_BUTTON_X:
-				_slicer.start_run(FruitSlicer.Mode.ZEN)
-			get_viewport().set_input_as_handled()
-		elif _state == 1:
-			if pad.button_index in [JOY_BUTTON_START, JOY_BUTTON_BACK]:
-				_pause()
-			elif pad.button_index == JOY_BUTTON_Y:
-				_gamepad_provider.reset_blade()
-			get_viewport().set_input_as_handled()
-		elif _state == 2:
-			if pad.button_index == JOY_BUTTON_B:
-				_slicer.abort_to_title()
-			elif pad.button_index == JOY_BUTTON_A:
-				_slicer.start_run(_last_mode)
-			get_viewport().set_input_as_handled()
+		_handle_button(button)
+		get_viewport().set_input_as_handled()
 		return
+	if _input_mode != INPUT_MOUSE: return
 	if event is InputEventMouseMotion and _state == 0 and _overlay == OVERLAY_NONE:
 		var point := _design_point(event.position, get_viewport_rect().size)
 		var rects := _home_button_rects()
@@ -205,13 +202,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var viewport: Vector2 = get_viewport_rect().size
 		var mp: Vector2 = _design_point(mb.position, viewport)
+		if _paused:
+			var buttons: Array = _pause_button_rects(DESIGN)
+			if buttons[0].has_point(mp):
+				_resume()
+			elif buttons[1].has_point(mp):
+				_to_title()
+			get_viewport().set_input_as_handled()
+			return
 		if _overlay != OVERLAY_NONE:
 			if _overlay_close_rect().has_point(mp) or _overlay_ok_rect().has_point(mp):
 				_close_overlay()
 			elif _overlay == OVERLAY_SETTINGS:
-				for i in SETTING_KEYS.size():
+				for i in Setting.size():
 					if _overlay_row_rect(i).has_point(mp):
-						_toggle_setting(SETTING_KEYS[i])
+						_toggle_setting(i)
 			get_viewport().set_input_as_handled()
 			return
 		if _state == 0:
@@ -228,46 +233,52 @@ func _unhandled_input(event: InputEvent) -> void:
 				_slicer.abort_to_title()
 			get_viewport().set_input_as_handled()
 		return
-	if not (event is InputEventKey):
-		return
-	var key: InputEventKey = event as InputEventKey
-	if not key.pressed or key.echo:
-		return
-	if key.keycode in SETTING_KEYS and _overlay in [OVERLAY_NONE, OVERLAY_SETTINGS]:
-		_toggle_setting(key.keycode)
-		get_viewport().set_input_as_handled()
+
+func _handle_button(button: int) -> void:
+	if _paused:
+		if button in [JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_BACK]:
+			_resume()
+		elif button in [JOY_BUTTON_B, JOY_BUTTON_X]:
+			_to_title()
 		return
 	if _overlay != OVERLAY_NONE:
-		if key.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_H, KEY_O]:
-			_close_overlay()
-		get_viewport().set_input_as_handled()
+		match button:
+			JOY_BUTTON_B, JOY_BUTTON_Y: _close_overlay()
+			JOY_BUTTON_DPAD_UP: _setting_row = posmod(_setting_row - 1, Setting.size())
+			JOY_BUTTON_DPAD_DOWN: _setting_row = posmod(_setting_row + 1, Setting.size())
+			JOY_BUTTON_A:
+				if _overlay == OVERLAY_SETTINGS: _toggle_setting(_setting_row)
+				else: _close_overlay()
 		return
-	if _state == 0:
-		if key.keycode == KEY_ESCAPE:
-			return_requested.emit()
-		elif key.keycode == KEY_H:
-			_open_overlay(OVERLAY_GUIDE)
-		elif key.keycode == KEY_O:
-			_open_overlay(OVERLAY_SETTINGS)
-		elif key.keycode == KEY_C:
-			_slicer.start_run(FruitSlicer.Mode.CLASSIC)
-		elif key.keycode == KEY_Z:
-			_slicer.start_run(FruitSlicer.Mode.ZEN)
-		elif key.keycode in [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
-			var delta := -1 if key.keycode in [KEY_UP, KEY_LEFT] else 1
-			_home_choice = posmod(_home_choice + delta, HOME_MODES.size())
-			get_viewport().set_input_as_handled()
-		elif key.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			_slicer.start_run(HOME_MODES[_home_choice])
-	elif _state == 1:
-		if key.keycode in [KEY_ESCAPE, KEY_P]:
-			_pause()
-		elif key.keycode == KEY_R:
-			_gamepad_provider.reset_blade()
-	elif _state == 2 and key.keycode in [KEY_Q, KEY_ESCAPE]:
-		_slicer.abort_to_title()
-	elif _state == 2 and (key.keycode == KEY_SPACE or key.keycode == KEY_R or key.keycode == KEY_ENTER):
-		_slicer.start_run(_last_mode)
+	match _state:
+		FruitSlicer.RunState.TITLE:
+			if button == JOY_BUTTON_B:
+				return_requested.emit()
+			elif button in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+				_open_overlay(OVERLAY_TROUBLESHOOT)
+			elif button == JOY_BUTTON_Y:
+				_open_overlay(OVERLAY_GUIDE)
+			elif button in [JOY_BUTTON_START, JOY_BUTTON_BACK]:
+				_open_overlay(OVERLAY_SETTINGS)
+			elif _input_mode == INPUT_GAMEPAD and not _device_connected:
+				_flash_hint(_text("尚未检测到手柄，请先在电脑上完成蓝牙连接", "CONNECT THE JOY-CON OVER BLUETOOTH FIRST"))
+			elif button == JOY_BUTTON_A:
+				_slicer.start_run(FruitSlicer.Mode.SURF)
+			elif button in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+				_slicer.start_run(FruitSlicer.Mode.CLASSIC)
+			elif button == JOY_BUTTON_X:
+				_slicer.start_run(FruitSlicer.Mode.ZEN)
+		FruitSlicer.RunState.PLAYING:
+			if button in [JOY_BUTTON_START, JOY_BUTTON_BACK]:
+				_pause()
+			elif button == JOY_BUTTON_Y:
+				_gamepad_provider.reset_blade()
+				_gamepad_provider.keyboard_aiming = _input_mode == INPUT_MOUSE
+		FruitSlicer.RunState.GAME_OVER:
+			if button == JOY_BUTTON_B:
+				_slicer.abort_to_title()
+			elif button == JOY_BUTTON_A:
+				_slicer.start_run(_last_mode)
 
 ## Hard single-controller gate for menu/pause input. Real hardware events carry
 ## their device id. Reject unbound and synthetic wildcard devices.
@@ -308,39 +319,6 @@ func _close_overlay() -> void:
 		_sound_bank.menu_pop(true)
 	_overlay = OVERLAY_NONE
 
-## Pause menu owns all input: A/start/space/Esc = resume, B/X/Q = main menu.
-## Joypad events from any device other than the bound Joy-Con are ignored.
-func _handle_pause_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton:
-		var pad: InputEventJoypadButton = event as InputEventJoypadButton
-		if pad.button_index in [JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_BACK]:
-			_resume()
-		elif pad.button_index == JOY_BUTTON_B or pad.button_index == JOY_BUTTON_X:
-			_to_title()
-		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed:
-			return
-		var mp: Vector2 = _design_point(mb.position, get_viewport_rect().size)
-		var buttons: Array = _pause_button_rects(DESIGN)
-		if (buttons[0] as Rect2).has_point(mp):
-			_resume()
-		elif (buttons[1] as Rect2).has_point(mp):
-			_to_title()
-		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventKey:
-		var key: InputEventKey = event as InputEventKey
-		if not key.pressed or key.echo:
-			return
-		if key.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE, KEY_P]:
-			_resume()
-		elif key.keycode == KEY_Q or key.keycode == KEY_R:
-			_to_title()
-		get_viewport().set_input_as_handled()
-
 func _set_providers_paused(value: bool) -> void:
 	if _mouse_provider != null:
 		_mouse_provider.paused = value
@@ -355,6 +333,7 @@ func _on_pause_changed(value: bool) -> void:
 	_set_providers_paused(value)
 
 func set_guide_open(value: bool) -> void:
+	_shift_pending = false
 	if value: _pause()
 	_set_providers_paused(value or _paused)
 
@@ -395,6 +374,7 @@ func _apply_input_mode() -> void:
 			_mouse_provider.reset_tracking()
 	if _gamepad_provider != null:
 		_gamepad_provider.enabled = (_input_mode == INPUT_GAMEPAD)
+		_bound_side = _gamepad_provider.get_bound_side() if _gamepad_provider.enabled else ""
 		_gamepad_provider.motion.keyboard = _mouse_provider.enabled
 		_gamepad_provider.reset_blade()
 
@@ -407,7 +387,7 @@ func _on_devices_changed(devices: Array) -> void:
 	_devices = devices
 	_device_connected = devices.size() > 0
 	_device_name = str(devices[0]["name"]) if devices.size() > 0 else ""
-	_bound_side = _gamepad_provider.get_bound_side() if _gamepad_provider != null else ""
+	_bound_side = _gamepad_provider.get_bound_side() if _gamepad_provider != null and _input_mode == INPUT_GAMEPAD else ""
 
 func _button_name(index: int) -> String:
 	match index:
@@ -707,7 +687,7 @@ func _button(r: Rect2, title: String, fill: Color, size: int, shortcut: String =
 	_box(r, fill.lightened(0.24) if hover else fill, radius, 6)
 	var c := r.get_center()
 	if shortcut != "":
-		var w := 124 if shortcut.length() > 1 else 54
+		var w := 82 if shortcut.length() > 1 else 54
 		var key := Rect2(r.end.x - w - 28, c.y - 27, w, 54)
 		_box(key, INK, 22)
 		_caption(shortcut, key.get_center().x, c.y, 28, Color.WHITE)
@@ -733,7 +713,7 @@ func _draw_home() -> void:
 	_button(buttons[0], "追浪挑战", YELLOW if choice == 0 else CREAM, 66, "→" if _bound_side == "L" else "A")
 	var c := Vector2(247, 634)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-17, -29), c + Vector2(28, 0), c + Vector2(-17, 29)]), INK)
-	_button(buttons[1], "海岛冒险", YELLOW if choice == 1 else CREAM, 43, "L" if _bound_side == "L" else "R")
+	_button(buttons[1], "海岛冒险", YELLOW if choice == 1 else CREAM, 43, _bound_side if not _bound_side.is_empty() else "L/R")
 	_button(buttons[2], "自由畅切", YELLOW if choice == 2 else CREAM, 43, "↑" if _bound_side == "L" else "X")
 	_button(buttons[3], "按摇杆 · 连接帮助", Color("82eff5"), 27)
 	_button(_tools(0), "玩法", CREAM, 28, "↓" if _bound_side == "L" else "Y")
@@ -753,7 +733,7 @@ func _draw_play_hud() -> void:
 		_caption("%d 连击" % streak, 220, 194, 48, YELLOW, 9)
 		if not surf:
 			draw_line(Vector2(111, 234), Vector2(111 + 218 * game.streak_left / FruitSlicer.STREAK_WINDOW, 234), YELLOW, 9)
-	_button(_pause_hint_rect(DESIGN), "Ⅱ  暂停", CREAM, 32)
+	_button(_pause_hint_rect(DESIGN), "＋/− 暂停", CREAM, 28)
 	if classic:
 		_box(Rect2(796, 45, 328, 85), INK, 42)
 		for i in 3:
@@ -841,7 +821,7 @@ func _draw_summary() -> void:
 	if _paused and _input_mode == INPUT_GAMEPAD:
 		hint = _motion_hint() if _device_connected else "手柄已断开，请重新连接"
 	_caption(hint, 960, 684, 31)
-	var buttons := _pause_button_rects(DESIGN)
+	var buttons: Array = _pause_button_rects(DESIGN)
 	var left := _bound_side == "L"
 	_button(buttons[0], "继续" if _paused else "再来一局", YELLOW, 42, "→" if left else "A")
 	_button(buttons[1], "回首页", Color("8cebef"), 42, "←" if left else "B")
@@ -855,11 +835,11 @@ func _draw_overlay() -> void:
 	_caption(title, 960, 225, 64)
 	_caption("×", 1464, 194, 52)
 	if _overlay == OVERLAY_SETTINGS:
-		for i in SETTING_KEYS.size():
+		for i in Setting.size():
 			var row := _overlay_row_rect(i)
 			_box(row, Color("ffedb7") if i == _setting_row or row.has_point(_pointer) else Color("f6e7c6"), 32)
 			_caption(["背景音乐", "中文播报", "减弱动效"][i], 690, row.get_center().y, 39)
-			var enabled := _setting_enabled(SETTING_KEYS[i])
+			var enabled := _setting_enabled(i)
 			_caption("开" if enabled else "关", 1300, row.get_center().y, 36)
 			ArcadeTheme.toggle(self, Rect2(1360, row.get_center().y - 22, 88, 44), enabled)
 		_caption("摇杆上下选择    → 切换    ← 返回" if _bound_side == "L" else "摇杆上下选择    A 切换    B 返回", 960, 735, 31)
@@ -921,23 +901,23 @@ func _load_font() -> Font:
 	font.font_weight = 900
 	return font
 
-func _setting_enabled(key: Key) -> bool:
-	match key:
-		KEY_B: return _sound_bank.is_music_on()
-		KEY_V: return _sound_bank.voice_enabled
+func _setting_enabled(row: int) -> bool:
+	match row:
+		Setting.MUSIC: return _sound_bank.is_music_on()
+		Setting.VOICE: return _sound_bank.voice_enabled
 		_: return _slicer.reduced_motion
 
-func _toggle_setting(key: Key) -> void:
-	var enabled: bool = not _setting_enabled(key)
+func _toggle_setting(row: int) -> void:
+	var enabled: bool = not _setting_enabled(row)
 	var name_text: String
-	match key:
-		KEY_B:
+	match row:
+		Setting.MUSIC:
 			_sound_bank.toggle_music()
 			name_text = _text("背景音乐", "MUSIC")
-		KEY_V:
+		Setting.VOICE:
 			_sound_bank.voice_enabled = enabled
 			name_text = _text("中文播报", "VOICE")
-		KEY_J:
+		Setting.REDUCED_MOTION:
 			_slicer.reduced_motion = enabled
 			name_text = _text("减弱动效", "REDUCE MOTION")
 	_sound_bank.menu_pop(not enabled)

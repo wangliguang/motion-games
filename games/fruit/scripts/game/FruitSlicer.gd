@@ -114,24 +114,6 @@ func _ready() -> void:
 		return
 	provider.slash_detected.connect(_on_slash_detected)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not get_parent().get_meta("simulation", false) or not (event is InputEventKey):
-		return
-	var key: InputEventKey = event as InputEventKey
-	if not key.pressed or key.echo:
-		return
-	# F is the primary toggle: macOS grabs F11 for "Show Desktop" before it reaches the game.
-	if key.keycode == KEY_F or key.keycode == KEY_F11:
-		var window: Window = get_window()
-		if window != null:
-			if window.mode != Window.MODE_FULLSCREEN:
-				# HDMI TV: fullscreen on the display the cursor is currently on.
-				var target_screen: int = ScreenCursor.screen_under_cursor()
-				if target_screen >= 0:
-					DisplayServer.window_set_current_screen(target_screen)
-			window.mode = Window.MODE_FULLSCREEN if window.mode != Window.MODE_FULLSCREEN else Window.MODE_WINDOWED
-		return
-
 func current_streak() -> int:
 	return _round.combo
 

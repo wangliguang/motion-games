@@ -1,5 +1,7 @@
 extends Node2D
 
+const SwitchKeys = preload("res://hub/switch_keys.gd")
+
 const GAMES := [
 	{"name": "海风跳绳", "controls": "Game", "scene": "res://games/rope/scenes/main.tscn", "size": Vector2i(1280,720),
 	"cover": preload("res://hub/rope.png"), "crop": Rect2(340,75,748,421),
@@ -94,20 +96,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not stick_held and absf(event.axis_value) > 0.7:
 			step = 1 if event.axis_value > 0 else -1
 			stick_held = true
-	elif event is InputEventJoypadButton and event.pressed:
-		var device_name := Input.get_joy_name(event.device).to_lower()
-		var left := "(l)" in device_name or "left" in device_name
-		match event.button_index:
+	elif event is InputEventJoypadButton or (simulation and event is InputEventKey):
+		if not event.pressed or event.is_echo(): return
+		var button: int
+		if event is InputEventKey:
+			button = SwitchKeys.button(event.keycode)
+			if button == JOY_BUTTON_DPAD_UP: button = JOY_BUTTON_DPAD_LEFT
+			if button == JOY_BUTTON_DPAD_DOWN: button = JOY_BUTTON_DPAD_RIGHT
+		else:
+			button = event.button_index
+			var device_name := Input.get_joy_name(event.device).to_lower()
+			if button == JOY_BUTTON_DPAD_RIGHT and ("(l)" in device_name or "left" in device_name):
+				button = JOY_BUTTON_A
+		match button:
 			JOY_BUTTON_DPAD_LEFT: step = -1
-			JOY_BUTTON_DPAD_RIGHT:
-				if left: start = true
-				else: step = 1
+			JOY_BUTTON_DPAD_RIGHT: step = 1
 			JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_BACK: start = true
-	elif simulation and event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_LEFT, KEY_UP: step = -1
-			KEY_RIGHT, KEY_DOWN: step = 1
-			KEY_ENTER, KEY_KP_ENTER: start = true
 	elif simulation and event is InputEventMouse:
 		var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 		if clicked or (event is InputEventMouseMotion and not event.relative.is_zero_approx()):

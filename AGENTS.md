@@ -2,7 +2,9 @@
 
 所有体感游戏共用本仓库、根目录的 project.godot、一个 macOS 包和一份公共框架。新增游戏放在 games/<id>/ 下，在 hub/lobby.gd 的 GAMES 注册入口、封面、设计尺寸、手柄数和控制节点，补充 hub/guide.gd 的模拟说明与 tests/lobby_test.gd 的切换测试。新场景通过根节点 simulation 元数据读取本次输入模式，控制节点发出 return_requested 并实现 set_guide_open。返回时释放输入、震动、音频和场景状态。
 
-除非用户特别说明，默认只允许手柄。无设备时展示蓝牙连接步骤。普通界面、教程、暂停、断线提示都不展示键鼠或隐藏入口。Mac 按 Command + Shift + K，其他平台按 Ctrl + Shift + K 呼出独立说明，回车或点击启用按钮开启当次模拟。开发者也可双击「键鼠试玩.command」显式传入 -- --playtest，直接进入同一模拟模式。窗口标题中的「试玩」用于区分同时运行的不同实例。模拟中再次调出说明按退格键退出。模拟动作沿用正式规则，禁止污染真实存档。
+除非用户特别说明，默认只允许手柄。无设备时展示蓝牙连接步骤。普通界面、教程、暂停、断线提示都不展示键鼠或隐藏入口。Mac 按 Command + Shift + K，其他平台按 Ctrl + Shift + K 呼出独立说明，按 A、回车或点击启用按钮开启当次模拟。开发者也可双击「键鼠试玩.command」显式传入 -- --playtest，直接进入同一模拟模式。窗口标题中的「试玩」用于区分同时运行的不同实例。模拟中再次调出说明按退格键退出。模拟动作沿用正式规则，禁止污染真实存档。
+
+键鼠模拟遵循[体感游戏技能中的键鼠模拟规则](addons/motion_game_core/.agents/skills/godot-motion-game-asset-pipeline/references/controller.md#隐藏键鼠模拟)。所有游戏共用 `hub/switch_keys.gd`，键盘 A/B/X/Y/L/R 和加减键按 Switch 同名键处理，方向键对应摇杆，单按 Shift 对应按下摇杆。手柄与模拟共用菜单逻辑，菜单按键不得同时触发体感动作。更新键位时同步修改独立说明、README 和回归测试。
 
 ## 场景和操作
 
@@ -25,7 +27,7 @@ Mac 仅需双击「体感乐园·云端试玩」并使用已登录的 GitHub 账
 
 ### 原有 macOS 开发流程
 
-Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，2e42ceab13f0ee74d90d10d4ae8397a77dde65aa。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
+Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，30f825887c787c74f7f516f638a5901aff371f73。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
 
 ```sh
 git submodule update --init -- addons/motion_game_core
@@ -39,4 +41,4 @@ python3 addons/motion_game_core/tools/demo.py --test
 ./开始游戏.command
 ```
 
-两个启动脚本优先运行导出包。JoyFruit 首页在模拟时用方向键选模式、回车确认，或直接单击。图形回归把截图放入 /tmp/mg-*.png。手柄校准和动作识别须用真实设备分别在 Intel 与 Apple Silicon 上复核。素材来源与分发限制见各游戏的 CREDITS.md、manifests 和 JoyFruit 的 LICENSES.md。
+两个启动脚本优先运行导出包。JoyFruit 首页模拟时 A 固定进入追浪，方向键选模式后按回车进入高亮项，也可直接单击。图形回归把截图放入 /tmp/mg-*.png。手柄校准和动作识别须用真实设备分别在 Intel 与 Apple Silicon 上复核。素材来源与分发限制见各游戏的 CREDITS.md、manifests 和 JoyFruit 的 LICENSES.md。
