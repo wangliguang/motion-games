@@ -1,15 +1,19 @@
 name: 体感乐园 · Mac 验证包
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: playtest-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -18,9 +22,11 @@ jobs:
         run: bash cloud/setup.sh
       - name: 测试、导出并启动验证
         run: bash cloud/build.sh "$RUNNER_TEMP/game"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: motion-mac
-          path: ${{ runner.temp }}/game/motion.pck
-          if-no-files-found: error
-          retention-days: 30
+      - name: 发布到私有 playtest 分支
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git --hostname github.com
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash cloud/upload.sh "$RUNNER_TEMP/game/motion.pck" "$GITHUB_SHA"
