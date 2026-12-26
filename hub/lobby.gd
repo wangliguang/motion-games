@@ -34,12 +34,7 @@ func _ready() -> void:
 	if not OS.get_cmdline_args().has("--script"):
 		import_saves(OS.get_user_data_dir())
 	show_lobby()
-	PreviewUpdate.attach(self, can_restart_for_update)
-
-func can_restart_for_update() -> bool:
-	if guide.visible: return false
-	if not active: return true
-	return controls.has_method("can_restart_for_update") and controls.can_restart_for_update()
+	PreviewUpdate.attach(self, guide.preview_restart_requested)
 
 # 只读取旧工程的白名单文件，已有存档永远优先。
 func import_saves(folder: String) -> void:

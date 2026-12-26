@@ -19,8 +19,8 @@ class RestartTest(unittest.TestCase):
         self.cache = Path(self.temp.name)
         self.app = self.cache / '体感乐园·云端试玩.app'
         path = Path(__file__).resolve().parents[1] / 'cloud/restart-mac.command'
-        self.follow = runpy.run_path(str(path))['follow']
-        self.env = self.follow.__globals__
+        self.restart_once = runpy.run_path(str(path))['restart_once']
+        self.env = self.restart_once.__globals__
         self.env['print'] = unittest.mock.Mock()
         self.env['CACHE'] = self.cache
         self.env['versions'] = lambda: (self.source, self.release)
@@ -45,41 +45,41 @@ class RestartTest(unittest.TestCase):
         self.addCleanup(sleep.stop)
 
     def test_quit_wait_open_verify(self):
-        self.follow(self.app, self.source)
+        self.restart_once(self.app, self.source)
         self.assertEqual(self.events, ['--check', 'quit', 'status', 'status',
                                        str(self.app), 'status', 'status'])
 
     def test_closed_app_opens_once(self):
         self.pids = iter(['0', '456', '456'])
-        self.follow(self.app, self.source)
+        self.restart_once(self.app, self.source)
         self.assertEqual(self.events, ['--check', 'quit', str(self.app), 'status', 'status'])
 
     def test_stale_or_damaged_release_never_quits(self):
         with self.assertRaises(RuntimeError):
-            self.follow(self.app, 'd' * 40)
+            self.restart_once(self.app, 'd' * 40)
         self.assertEqual(self.events, [])
         self.pack.write_bytes(b'GDPC-damaged')
         with self.assertRaises(RuntimeError):
-            self.follow(self.app, self.source)
+            self.restart_once(self.app, self.source)
         self.assertEqual(self.events, ['--check'])
 
     def test_superseded_while_downloading(self):
         versions = iter([(self.source, self.release), ('c' * 40, self.release)])
         self.env['versions'] = lambda: next(versions)
         with self.assertRaises(RuntimeError):
-            self.follow(self.app, self.source)
+            self.restart_once(self.app, self.source)
         self.assertEqual(self.events, ['--check'])
 
     def test_failed_download_never_quits(self):
         self.command.side_effect = subprocess.CalledProcessError(1, 'launch')
         with self.assertRaises(subprocess.CalledProcessError):
-            self.follow(self.app, self.source)
+            self.restart_once(self.app, self.source)
         self.assertEqual(self.events, [])
 
     def test_old_pid_blocks_launch(self):
         with patch('time.monotonic', side_effect=[0, 16]):
             with self.assertRaises(RuntimeError):
-                self.follow(self.app, self.source)
+                self.restart_once(self.app, self.source)
         self.assertEqual(self.events, ['--check', 'quit', 'status'])
 
     def test_unlinked_or_stale_running_pack_is_not_success(self):
@@ -90,22 +90,21 @@ class RestartTest(unittest.TestCase):
         self.pids = iter(['0', '456'])
         with patch('time.monotonic', side_effect=[0, 0, 1, 121]):
             with self.assertRaisesRegex(RuntimeError, '未核实'):
-                self.follow(self.app, self.source)
+                self.restart_once(self.app, self.source)
 
-    def test_watch_skips_unchanged_release_and_restarts_new_one(self):
-        newer = 'e' * 40
-        versions = iter([(self.source, self.release)] * 3 + [(self.source, newer)] * 2)
-        self.env['versions'] = lambda: next(versions)
-        self.env['verified'] = lambda *args: True
-        with patch.dict(self.env, restart=unittest.mock.Mock()) as env:
-            with self.assertRaises(StopIteration):
-                self.follow(self.app)
-            self.assertEqual(env['restart'].call_args_list, [
-                unittest.mock.call(self.app, self.source, self.release),
-                unittest.mock.call(self.app, self.source, newer)])
+    def test_default_is_one_shot(self):
+        versions = unittest.mock.Mock(return_value=(self.source, self.release))
+        self.env['versions'] = versions
+        self.restart_once(self.app)
+        self.assertEqual(versions.call_count, 2)
+        self.assertEqual(self.events.count('--check'), 1)
+        self.assertEqual(self.events.count(str(self.app)), 1)
 
-    def test_same_release_does_not_trigger_twice(self):
-        self.assertIsNone(self.env['prepare'](self.app, self.release, None))
+    def test_default_does_not_retry(self):
+        self.env['versions'] = unittest.mock.Mock(side_effect=subprocess.TimeoutExpired('git', 35))
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.restart_once(self.app)
+        self.env['versions'].assert_called_once()
         self.assertEqual(self.events, [])
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""双击跟随云端试玩更新。Codex 可用 --once 完整源码 SHA 单次重启。"""
+"""手动核对并重启一次云端试玩。日常使用请在试玩窗口按 Command + R。"""
 import argparse
 import fcntl
 import hashlib
@@ -103,39 +103,16 @@ def restart(app, source, release):
     raise RuntimeError('未核实新进程及运行包版本，请检查试玩窗口。')
 
 
-def prepare(app, last, expected):
+def restart_once(app, expected=None):
     source, release = versions()
     if expected and source != expected:
         raise RuntimeError('远端 main 与指定提交不一致，保留现有试玩。')
-    if release == last:
-        return None
     # 用现有启动器下载并校验，成功之前不关闭旧窗口。
     subprocess.run([str(app / 'Contents/MacOS/launch'), '--check'],
                    check=True, timeout=180)
-    if verified(source, release) and versions() == (source, release):
-        return source, release
-    if expected:
+    if not verified(source, release) or versions() != (source, release):
         raise RuntimeError('发布版本尚未对齐，保留现有试玩。')
-    return None
-
-
-def follow(app, expected=None):
-    last = None
-    while True:
-        try:
-            update = prepare(app, last, expected)
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
-            if expected:
-                raise
-            print('暂时无法核对更新，将重试。', type(error).__name__, flush=True)
-        else:
-            # 仅在检查阶段自动重试。退出或启动结果不确定时，避免反复打断试玩。
-            if update:
-                restart(app, *update)
-                if expected:
-                    return
-                last = update[1]
-        time.sleep(60)
+    restart(app, source, release)
 
 
 def main():
@@ -153,15 +130,13 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError('已有工具在检查更新，请查看其窗口。')
-        if not args.once:
-            print('立即重启云端试玩，此后每分钟检查一次新版。按 Control + C 停止检查。', flush=True)
-        follow(app, args.once)
+        restart_once(app, args.once)
 
 
 if __name__ == '__main__':
     try:
         main()
     except KeyboardInterrupt:
-        print('已停止检查。')
+        print('已取消。')
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, RuntimeError) as error:
         sys.exit(str(error))

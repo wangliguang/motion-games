@@ -189,9 +189,6 @@ func reset_input() -> void:
 	fx.stop()
 	hint_time=0
 
-func can_restart_for_update() -> bool:
-	return panel.is_empty() and not pairing_help and session.state not in [&"playing", &"paused"] and not save_failed
-
 func set_guide_open(value: bool) -> void:
 	guide_open = value
 	if value: pause_game()

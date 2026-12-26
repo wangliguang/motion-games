@@ -1,22 +1,22 @@
-extends Node
+extends CanvasLayer
 
 # 现有 Mac 入口把正式版运行程序链接到专用缓存目录，再用 exec 启动。
 # 只在这个实例里检查。编辑器、正式包、测试和单独导出的游戏都不联网。
 const APP_ID := "cn.wangliguang.motiongames.preview"
 const PLAYER := "体感乐园"
-const INTERVAL := 60.0
 const LOCATE := """ObjC.import('AppKit')
 ObjC.unwrap($.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier('%s').path)""" % APP_ID
 
 var cache: String
 var bundle := ""
-var running_id := ""
-var can_restart: Callable
+var busy := false
+var notice := Label.new()
+var hide_notice := Timer.new()
 
 static func is_preview(executable: String, home: String) -> bool:
 	return home.is_absolute_path() and executable == home.path_join("Library/Caches").path_join(APP_ID).path_join(PLAYER)
 
-static func attach(lobby: Node, ready_to_restart: Callable) -> void:
+static func attach(lobby: Node, restart_requested: Signal) -> void:
 	if not OS.has_feature("macos") or DisplayServer.get_name() == "headless":
 		return
 	var executable := OS.get_executable_path()
@@ -24,9 +24,27 @@ static func attach(lobby: Node, ready_to_restart: Callable) -> void:
 		return
 	var updater := new()
 	updater.cache = executable.get_base_dir()
-	updater.can_restart = ready_to_restart
 	lobby.add_child(updater)
-	updater.watch()
+	restart_requested.connect(updater.request_restart)
+
+func _ready() -> void:
+	layer = 99
+	notice.hide()
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.add_theme_font_size_override("font_size", 22)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("0c3152")
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(14)
+	notice.add_theme_stylebox_override("normal", style)
+	add_child(notice)
+	notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notice.offset_top = 18
+	notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hide_notice.one_shot = true
+	hide_notice.timeout.connect(notice.hide)
+	add_child(hide_notice)
+	_record_running_version()
 
 func _manifest() -> Dictionary:
 	var file := FileAccess.open(cache.path_join("current.json"), FileAccess.READ)
@@ -46,32 +64,32 @@ func _verified(state: Dictionary, name: String) -> bool:
 	var file := FileAccess.open(path, FileAccess.READ)
 	return file != null and file.get_buffer(4).get_string_from_ascii() == "GDPC" and FileAccess.get_sha256(path) == state.sha256
 
-func watch() -> void:
+func _record_running_version() -> void:
 	var initial := _manifest()
 	if initial.is_empty() or not _verified(initial, PLAYER):
 		return
-	running_id = initial.id
 	# current.json 会在下载完成时前进，不能据此判断运行中的版本。
 	var record := FileAccess.open(cache.path_join("running.json"), FileAccess.WRITE)
 	if record:
-		record.store_string(JSON.stringify({"id": running_id, "pid": OS.get_process_id(), "version": initial.version}))
+		record.store_string(JSON.stringify({"id": initial.id, "pid": OS.get_process_id(), "version": initial.version}))
 		record.close()
-	while true:
-		await get_tree().create_timer(INTERVAL).timeout
-		if await try_update():
-			get_tree().quit()
-			return
 
-func try_update() -> bool:
+func request_restart() -> void:
+	if busy:
+		return
+	busy = true
+	hide_notice.stop()
+	notice.text = "正在检查更新，校验后重启…"
+	notice.show()
 	var update := await check_update()
-	if update.is_empty():
-		return false
-	while not can_restart.call():
-		await get_tree().create_timer(1.0).timeout
-	# 把文件校验放在空闲时做，避免在对局中读取整个包。
-	if not _verified(update, update.id) or not await countdown():
-		return false
-	return relaunch(update)
+	if update.is_empty() or update != _manifest() or not _verified(update, update.id):
+		notice.text = "更新检查失败，已保留当前游戏。请稍后重试"
+	elif _open_app():
+		return
+	else:
+		notice.text = "无法打开试玩应用，已保留当前游戏"
+	busy = false
+	hide_notice.start(4.0)
 
 # 用子进程的管道异步等待，不阻塞输入、音乐和渲染。退出游戏时不再安排检查或重启。
 func _run(program: String, args: PackedStringArray) -> String:
@@ -95,31 +113,12 @@ func check_update() -> Dictionary:
 	if not FileAccess.file_exists(launch) or (await _run(launch, ["--check"])).is_empty():
 		bundle = ""
 		return {}
-	var state := _manifest()
-	if state.is_empty() or state.id == running_id:
-		return {}
-	return state
-
-func countdown() -> bool:
-	var title := get_window().title
-	for seconds in [3, 2, 1]:
-		var notice := "%s · 新版已就绪，%d 秒后重启" % [title, seconds]
-		get_window().title = notice
-		await get_tree().create_timer(1.0).timeout
-		if get_window().title != notice:
-			return false
-		get_window().title = title
-		if not can_restart.call():
-			return false
-	return true
-
-func relaunch(update: Dictionary) -> bool:
-	if not can_restart.call() or update.is_empty() or update != _manifest():
-		return false
-	if update.id == running_id or not _verified(update, update.id):
-		return false
-	return _open_app()
+	# 手动重启也适用于已经是最新版的情况。
+	return _manifest()
 
 func _open_app() -> bool:
-	# 先让 Launch Services 接受打开新实例的请求。若打开失败，旧窗口继续运行。
-	return OS.execute("/usr/bin/open", ["-n", bundle]) == 0
+	# 新实例的打开请求被接受后，再正常退出当前游戏。
+	if OS.execute("/usr/bin/open", ["-n", bundle]) != 0:
+		return false
+	get_tree().quit()
+	return true

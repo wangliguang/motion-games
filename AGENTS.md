@@ -23,13 +23,13 @@
 
 云端完整测试用 `bash cloud/build.sh "$(mktemp -d /workspace/scratch/motion.XXXXXX)"`。调试使用 `"$GODOT" --path . -- --playtest`，无图形界面时使用 `bash tests/run.sh`。交付时将已验证的变更合入 main。GitHub Actions 自动运行测试、导出并试启动，通过后更新 playtest。检查工作流结果以及 playtest 分支 version.json 的 commit 是否与 main 一致。失败时保留上次可玩版本，可从 Actions 手动重跑 main。不要从开发机直接上传试玩包。禁止把个人凭据写入仓库。
 
-每次修改提交后，按[技能中的试玩重启流程](addons/motion_game_core/.agents/skills/godot-motion-game-asset-pipeline/references/version-management.md#体感乐园提交后重启试玩)跟进到发布成功。由 `hub/preview_update.gd` 在试玩内异步调用原入口的 `--check`。优先核实内置重启，应用正在等待结束对局时不要另行重启。连接到目标 Mac 时核对 running.json 的 pid、版本及实际运行包。current.json 只代表下载状态。未连接 Mac 时明确报告重启未核实。新游戏的控制节点应实现 `can_restart_for_update()`，只在首页且没有打开面板时返回 true。
+每次修改提交后，按[技能中的手动更新流程](addons/motion_game_core/.agents/skills/godot-motion-game-asset-pipeline/references/version-management.md#体感乐园发布与手动重启)核对发布版本。由用户决定重启时机。保留启动检查，运行期间不轮询更新，发布后不自动重启。仅 Mac 云端试玩在按下 Command + R 时通过 `hub/preview_update.gd` 调用入口的 `--check`，成功后即使版本相同也重启。此组合键独立于键鼠模拟开关，优先于游戏 R 操作，长按和检查期间再次按下不得重复触发。按需验证时核对 running.json 的 pid、版本和实际运行包。current.json 只代表下载状态。未连接 Mac 时明确说明实机结果未核实。
 
 Mac 仅需双击「体感乐园·云端试玩」并使用已登录的 GitHub 账号。应用按本机 CPU 架构封装，复用已有的 Godot 正式版运行程序。只有变更运行程序时才需重新制作 Mac 入口。使用正式包的手柄默认操作和隐藏键鼠模拟。
 
 ### 原有 macOS 开发流程
 
-Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，1fb70104645f83b13400a522f3072c8e4375cd50。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
+Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，45d1a9393801ba92715d9896ba877ac3657518ea。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
 
 ```sh
 git submodule update --init -- addons/motion_game_core

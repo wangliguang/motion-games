@@ -332,9 +332,6 @@ func _on_pause_changed(value: bool) -> void:
 	_paused = value
 	_set_providers_paused(value)
 
-func can_restart_for_update() -> bool:
-	return _state == FruitSlicer.RunState.TITLE and _overlay == OVERLAY_NONE
-
 func set_guide_open(value: bool) -> void:
 	_shift_pending = false
 	if value: _pause()

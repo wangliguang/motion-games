@@ -4,6 +4,7 @@ const Lobby = preload("res://hub/lobby.gd")
 var lobby: Lobby
 var failures := 0
 var checks := 0
+var restart_requests := 0
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -28,6 +29,24 @@ func key_event(code: Key, down: bool, shift := false, command := false, echo := 
 func tap(code: Key, chord := false) -> void:
 	for down in [true, false]:
 		key_event(code, down, chord, chord)
+
+func send_r(meta: bool, ctrl := false, shift := false, alt := false, echo := false) -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_R
+		key.physical_keycode = KEY_R
+		key.meta_pressed = meta
+		key.ctrl_pressed = ctrl
+		key.shift_pressed = shift
+		key.alt_pressed = alt
+		key.echo = echo and down
+		key.pressed = down
+		root.push_input(key)
+
+func check_restart(label: String) -> void:
+	var before := restart_requests
+	send_r(true)
+	check(restart_requests == before + 1, label + " 的 Command + R 只触发一次")
 
 func button(code: JoyButton) -> void:
 	var e := InputEventJoypadButton.new()
@@ -60,14 +79,14 @@ func check_rope_keys() -> void:
 	tap(KEY_A)
 	var game := lobby.controls
 	check(game.simulation and not game.connecting(), "大厅 A 进入跳绳")
-	check(lobby.can_restart_for_update(), "海风首页允许更新重启")
+	check_restart("海风首页")
 	tap(KEY_RIGHT)
 	check(game.goal == 150, "右键增加目标")
 	tap(KEY_LEFT)
 	check(game.goal == 100, "左键减少目标")
 	tap(KEY_X)
 	check(game.panel == "history", "X 打开记录")
-	check(not lobby.can_restart_for_update(), "历史记录推迟更新重启")
+	check_restart("历史记录")
 	tap(KEY_B)
 	tap(KEY_Y)
 	tap(KEY_DOWN)
@@ -94,8 +113,11 @@ func check_rope_keys() -> void:
 	tap(KEY_B)
 	tap(KEY_A)
 	check(not game.connecting() and game.session.state == &"playing", "关闭指引后 A 开始")
-	check(not lobby.can_restart_for_update(), "跳绳进行中推迟更新重启")
+	check_restart("跳绳进行中")
 	tap(KEY_F)
+	var stamp: int = game.stamps[0]
+	check_restart("单手转腕后")
+	check(stamp >= 0 and game.stamps[0] == stamp, "Command + R 不触发跳绳动作重置")
 	tap(KEY_R)
 	tap(KEY_J)
 	check(game.today == 0 and game.stamps[0] == -1, "R 清除未配对的转腕")
@@ -105,7 +127,7 @@ func check_rope_keys() -> void:
 	check(game.today == 1, "R 不绕过跳跃冷却")
 	tap(KEY_EQUAL)
 	check(game.panel == "pause", "= 暂停")
-	check(not lobby.can_restart_for_update(), "跳绳暂停推迟更新重启")
+	check_restart("跳绳暂停")
 	key_event(KEY_EQUAL, true, false, false, true)
 	check(game.panel == "pause", "按住暂停键不重复切换")
 	tap(KEY_MINUS)
@@ -116,14 +138,14 @@ func check_rope_keys() -> void:
 	tap(KEY_PLUS)
 	tap(KEY_B)
 	check(game.panel == "summary", "暂停 B 结束本组")
-	check(not lobby.can_restart_for_update(), "跳绳结算推迟更新重启")
+	check_restart("跳绳结算")
 	tap(KEY_A)
 	check(game.session.score == 0 and game.session.state == &"playing", "结算 A 再跳一组")
 	tap(KEY_KP_SUBTRACT)
 	tap(KEY_B)
 	tap(KEY_B)
 	check(game.panel == "" and game.session.state == &"finished", "结算 B 回到海边")
-	check(lobby.can_restart_for_update(), "回到海边允许更新重启")
+	check_restart("回到海边")
 	tap(KEY_B)
 	await process_frame
 	check(lobby.active == null and lobby.simulation, "跳绳首页 B 回大厅")
@@ -138,7 +160,8 @@ func check_fruit_keys() -> void:
 	hud._mouse_provider.slash_detected.connect(func(a, b, _s): cuts.append(b - a))
 	blade.slash_detected.connect(func(a, b, _s): cuts.append(b - a))
 	check(hud.simulation and hud._state == 0, "大厅减号进入 JoyFruit")
-	check(lobby.can_restart_for_update(), "水果首页允许更新重启")
+	check_restart("水果首页")
+	check(hud._state == 0, "Command + R 不会进入冒险")
 	key_event(KEY_SHIFT, true, true)
 	check(hud._overlay == GameHud.OVERLAY_NONE, "Shift 按下等待判断组合键")
 	tap(KEY_K, true)
@@ -150,14 +173,14 @@ func check_fruit_keys() -> void:
 	tap(KEY_B)
 	tap(KEY_Y)
 	check(hud._overlay == GameHud.OVERLAY_GUIDE, "Y 打开玩法")
-	check(not lobby.can_restart_for_update(), "玩法帮助推迟更新重启")
+	check_restart("玩法帮助")
 	tap(KEY_B)
 	key_event(KEY_SHIFT, true, true)
 	key_event(KEY_EQUAL, true, true)
 	key_event(KEY_EQUAL, false, true)
 	key_event(KEY_SHIFT, false)
 	check(hud._overlay == GameHud.OVERLAY_SETTINGS, "Shift + = 只打开设置")
-	check(not lobby.can_restart_for_update(), "设置推迟更新重启")
+	check_restart("设置")
 	var music := hud._sound_bank.is_music_on()
 	var voice := hud._sound_bank.voice_enabled
 	var reduced := hud._slicer.reduced_motion
@@ -179,10 +202,10 @@ func check_fruit_keys() -> void:
 	check(hud._last_mode == FruitSlicer.Mode.SURF and cuts.is_empty(), "A 固定追浪，开局不挥刀")
 	tap(KEY_PLUS)
 	check(hud._paused, "加号暂停追浪")
-	check(not lobby.can_restart_for_update(), "追浪暂停推迟更新重启")
+	check_restart("追浪暂停")
 	tap(KEY_A)
 	check(not hud._paused and cuts.is_empty(), "A 继续不挥刀")
-	check(not lobby.can_restart_for_update(), "追浪进行中推迟更新重启")
+	check_restart("追浪进行中")
 	tap(KEY_EQUAL)
 	tap(KEY_X)
 	check(hud._state == 0, "暂停 X 回首页")
@@ -211,7 +234,7 @@ func check_fruit_keys() -> void:
 	hud._slicer._end_run()
 	tap(KEY_B)
 	check(hud._state == 0, "结算 B 回首页")
-	check(lobby.can_restart_for_update(), "水果返回首页允许更新重启")
+	check_restart("水果返回首页")
 	tap(KEY_B)
 	await process_frame
 	check(lobby.active == null and lobby.simulation, "JoyFruit 首页 B 回大厅")
@@ -238,10 +261,19 @@ func run() -> void:
 	click(900,300)
 	tap(KEY_K)
 	check(lobby.selected == 0 and lobby.active == null and not lobby.guide.visible,"大厅键鼠默认锁定")
-	check(lobby.can_restart_for_update(), "大厅允许更新重启")
+	check(not lobby.guide.preview_restart_requested.has_connections(), "普通运行没有云端更新服务")
+	lobby.guide.preview_restart_requested.connect(func() -> void: restart_requests += 1)
+	send_r(false)
+	send_r(false, true)
+	send_r(true, true)
+	send_r(true, false, true)
+	send_r(true, false, false, true)
+	send_r(true, false, false, false, true)
+	check(restart_requests == 0, "单按 R、Ctrl、额外修饰键和按住重复都不触发")
+	check_restart("大厅")
 	tap(KEY_K,true)
 	check(lobby.guide.visible and not lobby.simulation,"仅打开说明")
-	check(not lobby.can_restart_for_update(), "键鼠说明推迟更新重启")
+	check_restart("键鼠说明")
 	tap(KEY_K,true)
 	check(not lobby.guide.visible and not lobby.simulation, "再次按快捷键关闭说明，保持手柄模式")
 	tap(KEY_K,true)

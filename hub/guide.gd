@@ -1,5 +1,7 @@
 extends Node2D
 
+signal preview_restart_requested
+
 # 位于内容节点之后，先消费组合键和弹窗期间的输入。
 @onready var lobby := $"../.."
 const INK := Color("103451")
@@ -15,6 +17,12 @@ func _confirm() -> void:
 
 func _input(event: InputEvent) -> void:
 	var key_down: bool = event is InputEventKey and event.pressed and not event.echo
+	# 云端试玩的应用快捷键先于键鼠开关和两款游戏的 R 动作。
+	if event is InputEventKey and event.keycode == KEY_R and event.meta_pressed and preview_restart_requested.has_connections():
+		get_viewport().set_input_as_handled()
+		if key_down and not (event.shift_pressed or event.alt_pressed or event.ctrl_pressed):
+			preview_restart_requested.emit()
+		return
 	if key_down and event.keycode == KEY_K and event.shift_pressed and event.is_command_or_control_pressed():
 		get_viewport().set_input_as_handled()
 		visible = not visible
@@ -94,6 +102,8 @@ func _draw() -> void:
 		line_of_text(rows[i][1],325,y,21)
 	draw_line(Vector2(164,515),Vector2(1116,515),Color("44708d"),2)
 	line_of_text("模拟成绩与设置不写入正式存档。重启后恢复手柄操作。",164,566,23,MINT)
+	if preview_restart_requested.has_connections():
+		line_of_text("Command + R  重启并更新",803,566,21,GOLD)
 	_action(CONFIRM, "关闭说明   A / B" if lobby.simulation else "启用模拟   A / 回车", GOLD)
 	_action(CANCEL, "退出模拟并回大厅   退格" if lobby.simulation else "取消   B / Esc", MINT)
 
