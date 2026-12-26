@@ -13,6 +13,18 @@
 
 ## 运行与验证
 
+### Codex Cloud
+
+开发和构建使用 Codex Cloud 的 Linux x86_64 环境。私有仓库 wangliguang/motion-games 的 main 保存源码，playtest 仅保存 Mac 试玩包和版本校验信息。首次检出请在根目录执行 `bash cloud/setup.sh`。使用 bash、git、curl、unzip、python3 和 shasum。安装阶段需要访问 Godot 官方 GitHub Releases 下载经过校验的 4.8 引擎。后续会话复用 ~/.local/bin/godot-4.8。如已有可用引擎，可设置 GODOT 为其绝对路径。
+
+开发前优先初始化私有子模块并核对上游。仅复现或构建锁定版本时，若没有跨仓库权限，setup.sh 会在空目录展开 .github/motion-core.tar.gz 并校验提交号。展开的快照不用于修改框架。更新框架时，从已核验的子模块执行 `git -C addons/motion_game_core archive --format=tar HEAD runtime tools VERSION README.md | gzip -n > .github/motion-core.tar.gz`，连同子模块指针一起提交。
+
+在云端测试用 `bash cloud/build.sh "$(mktemp -d)"`。需要交付新版时，在已推送且干净的 main 上执行 `bash cloud/publish.sh`，测试、导出和启动检查通过后才推送 playtest。以远端 playtest 的 version.json 核对源码提交。GitHub Actions 仅保留手动诊断入口，不负责发布。禁止把个人凭据写入仓库。
+
+Mac 仅需双击「体感乐园·云端试玩」并使用已登录的 GitHub 账号。应用按本机 CPU 架构封装，复用已有的 Godot 正式版运行程序。只有变更运行程序时才需重新制作 Mac 入口。使用正式包的手柄默认操作和隐藏键鼠模拟。
+
+### 原有 macOS 开发流程
+
 Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.2.0-preview，2e42ceab13f0ee74d90d10d4ae8397a77dde65aa。改代码前检查工作区及子模块状态并拉取 origin 的 main，按体感游戏技能规范做兼容迁移。首次检出需私有框架读取权限。
 
 ```sh

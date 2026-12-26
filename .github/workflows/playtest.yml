@@ -1,7 +1,5 @@
 name: 体感乐园 · Mac 验证包
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
