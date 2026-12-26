@@ -50,9 +50,10 @@ func rope(phase: float,hand_y: float,spin: float,back: bool) -> void:
 
 func penguin() -> void:
 	var t := time if not g.reduced else 0.6
-	var phase := TAU*(1-g.cycle/g.duration)
-	var leap := maxf(0,1-pow((phase-PI)/2.17,2))
-	var land := sin(PI*g.landing/0.19)
+	var progress := g.rope_phase()
+	var phase := TAU*progress
+	var leap := maxf(0,1-pow((progress-0.5)/(Daily.LAND_PHASE-0.5),2))
+	var land := sin(PI*g.landing)
 	var y := 403-91*leap+sin(t*3)*3+10*land
 	var spin := sin(phase)*11
 	var hand := y+31+13*sin(phase)

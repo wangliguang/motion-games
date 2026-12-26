@@ -51,6 +51,31 @@ func fake_desktop_input() -> void:
 func _initialize() -> void:
 	run.call_deferred()
 
+func check_cadence() -> void:
+	# 每 20 毫秒一帧。两只手镜像转动，途中加速、减速，比较圈内位置和落地次数。
+	var periods := [45,10,15,22,45,9,10,10,8,45]
+	var ms := 10000
+	var landings := 0
+	var before := g.today
+	g.begin()
+	for n: int in periods:
+		var error := 0.0
+		for j in n:
+			var angle := TAU*j/n
+			for side in 2:
+				var spin := Vector3(4*cos(angle)*(1-2*side),4*sin(angle),0)
+				g.hands[side].sample(spin+g.hands[side].bias,ms)
+			g._physics_process(0.02)
+			error=maxf(error,absf(wrapf(g.rope_phase()-angle/TAU,-0.5,0.5)))
+			if g.landing==1.0: landings+=1
+			ms+=20
+		check(error<0.02,"绳圈跟随双腕转动 %d ms，最大偏差 %.3f 圈"%[n*20,error])
+	check(landings==periods.size() and g.today-before==landings,"变速转腕一圈一跳一次落地")
+	g._physics_process(2.0)
+	check(g.turns_left==0 and g.landing==0 and g.today-before==landings,"停手后没有额外动作")
+	g.finish()
+	g.close_page()
+
 func run() -> void:
 	var scene := preload("res://games/rope/scenes/main.tscn").instantiate()
 	root.add_child(scene)
@@ -171,6 +196,8 @@ func run() -> void:
 	calibrate(1)
 	press(JOY_BUTTON_A)
 	press(JOY_BUTTON_A)
+	check_cadence()
+	g.begin()
 	for j in 200:
 		var angle:=TAU*j/25.0
 		for i in 2:
@@ -205,7 +232,7 @@ func run() -> void:
 	g._process(1.0)
 	check(g.music.stream_paused,"失焦后不在后台播放")
 	g.hands[1].unbind()
-	for period in [16,25,45]:
+	for period in [6,8,10,12,16,25,45]:
 		var wrist := preload("res://games/rope/scripts/wrist.gd").new()
 		wrist.calibrated=true
 		var count := [0]

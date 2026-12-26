@@ -8,12 +8,16 @@ var guide_open := false
 const Wrist = preload("res://games/rope/scripts/wrist.gd")
 const TARGETS := [20,50,100,150,200,300,500,1000]
 const GAP_MS := 200
-const MIN_CYCLE_MS := 300
+const MIN_CYCLE_MS := Wrist.REARM_MS
+const FIRST_TURN := 0.34
+const LAND_PHASE := 0.82
+const GROUND_FRACTION := 2.0 * (1.0 - LAND_PHASE)
 var session := preload("res://addons/motion_game_core/runtime/round.gd").new()
 var fx := preload("res://games/rope/scripts/impact.gd").new()
 var hands: Array[Wrist] = []
 var stamps: Array[int] = [-1,-1]
 var last_jump := -1
+var last_was_tap := false
 enum Setting { SENSITIVITY, SOUND, MUSIC, VIBRATION, REDUCED, OUTFIT }
 var setting_row := 0
 var pairing_help := false
@@ -37,8 +41,9 @@ const MUSIC_MENU_DB := -13.0
 var vibration := true
 var easy := true
 var reduced := false
-var cycle := 0.0
-var duration := 0.47
+var turns_left := 0.0
+var turns_per_second := 0.0
+var last_wrist_phase := -1.0
 var landing := 0.0
 var celebrate := 0.0
 var pop := 0.0
@@ -184,6 +189,11 @@ func reset_input() -> void:
 	vertical_axis=0
 	horizontal_axis=0
 	last_jump=-1
+	last_was_tap=false
+	turns_left=0.0
+	last_wrist_phase=-1.0
+	landing=0.0
+	pop=0.0
 	for hand in hands: hand.cancel()
 	stop_rumble()
 	fx.stop()
@@ -229,10 +239,7 @@ func begin(auto_start:=false) -> void:
 	if panel in ["history","settings"] or session.state==&"playing": return
 	if connecting() or not focused: return
 	if session.state!=&"paused":
-		cycle=0
-		landing=0
 		celebrate=0
-		pop=0
 		idle=0
 	panel=""
 	if not auto_start: reset_input()
@@ -243,8 +250,6 @@ func finish() -> void:
 	if session.state!=&"playing": return
 	session.apply(&"finish")
 	reset_input()
-	cycle=0
-	landing=0
 	celebrate=0
 	panel="summary"
 	save()
@@ -258,12 +263,15 @@ func handle(event: Dictionary, side: int) -> void:
 	if guide_open or event.action!=&"swing" or connecting() or not focused: return
 	if panel!="" or session.state==&"paused": return
 	var ms: int=event.time_ms
-	if last_jump>=0 and ms-last_jump<MIN_CYCLE_MS: return
-	if stamps[side]>=0 and ms-stamps[side]<=GAP_MS: return
+	if ms<=stamps[side]: return
 	stamps[side]=ms
 	if stamps[1-side]<0 or absi(ms-stamps[1-side])>GAP_MS: return
-	if session.state!=&"playing": begin(true)
 	stamps.fill(-1)
+	# 连续点按有独立的按下沿，无须用手柄的防抖窗口过滤。混用 F/J 和空格仍去重。
+	var tap: bool = simulation and event.get("both", false)
+	if last_jump>=0 and ms-last_jump<MIN_CYCLE_MS and not (tap and last_was_tap): return
+	last_was_tap=tap
+	if session.state!=&"playing": begin(true)
 	jump(ms)
 
 func jump(ms: int) -> void:
@@ -271,21 +279,61 @@ func jump(ms: int) -> void:
 	load_day(Time.get_date_string_from_system())
 	var interval := ms-last_jump
 	if last_jump>=0 and interval>1800: session.record(false)
-	duration=clampf(interval/1000.0*0.94,0.29,0.52) if last_jump>=0 else 0.45
+	# 输入只增加一整圈，不重置上一圈的进度。提速时在新节拍内转完余量。
+	var period := FIRST_TURN if last_jump<0 or interval>1800 else interval/1000.0
+	if turns_left<=0: last_wrist_phase=0.0
+	turns_left += 1.0
+	# 连点时尽量给每圈留出至少 80 毫秒，同帧大量输入也不积压长串动画。
+	var limit := maxf(1000.0 / MIN_CYCLE_MS, turns_left / FIRST_TURN)
+	turns_per_second = minf(limit, turns_left / maxf(period, MIN_CYCLE_MS / 1000.0))
 	last_jump=ms
 	session.record(true)
 	today+=1
 	save()
 	hint_time=0
 	idle=0
-	landing=0
-	cycle=duration
 	pop=0.23
 	fx.play("launch",1.12)
 	if today==goal:
 		celebrate=2.4
 		fx.play("star")
 	elif today%10==0: fx.play("chain",1.08)
+
+func _wrist_phase() -> float:
+	if simulation: return -1.0
+	var left := hands[0].turn_phase
+	var right := hands[1].turn_phase
+	if left<0 or right<0: return -1.0
+	# 两只手有可能分别在一圈的末尾和开头。
+	var gap := wrapf(right-left,-0.5,0.5)
+	if absf(gap)>0.25: return -1.0
+	return fposmod(left+gap*0.5,1.0)
+
+func rope_phase() -> float:
+	return ceilf(turns_left)-turns_left
+
+func _advance_rope(delta: float) -> void:
+	if turns_left<=0:
+		landing=maxf(0.0,landing-delta/0.19)
+		return
+	var step := delta*turns_per_second
+	var wrist := _wrist_phase()
+	if wrist>=0 and last_wrist_phase>=0:
+		# 有连续双腕采样时直接跟随转过的角度。停手或样本不可靠时只收完已确认的圈。
+		var advance := wrapf(wrist-last_wrist_phase,-0.5,0.5)
+		if advance>0 and advance<=0.25:
+			step = advance if turns_left<=1.25 else maxf(step,advance)
+	last_wrist_phase=wrist
+	var before := turns_left
+	turns_left = maxf(0.0,turns_left-step)
+	# 跨过落地点才发声和震动，动画不参与计分。
+	if ceili(before+LAND_PHASE) > ceili(turns_left+LAND_PHASE):
+		landing=1.0
+		fx.play("land",1.65)
+		pulse()
+	else:
+		# 落地缓冲最迟在下一次起跳前结束。
+		landing=maxf(0.0,landing-maxf(delta/0.19,(before-turns_left)/GROUND_FRACTION))
 
 func _physics_process(delta: float) -> void:
 	check_date-=delta
@@ -301,15 +349,9 @@ func _physics_process(delta: float) -> void:
 			hint_time=1
 	if session.state!=&"playing": return
 	idle+=delta
-	landing=maxf(0,landing-delta)
 	pop=maxf(0,pop-delta)
 	celebrate=maxf(0,celebrate-delta)
-	var before:=cycle
-	cycle=maxf(0,cycle-delta)
-	if before>duration*0.18 and cycle<=duration*0.18:
-		landing=0.19
-		fx.play("land",1.65)
-		pulse()
+	_advance_rope(delta)
 
 func navigate(dx: int,dy: int) -> void:
 	if panel=="settings":
@@ -405,6 +447,9 @@ func _simulate(event: InputEvent) -> void:
 		return
 	if code in [KEY_F, KEY_J, KEY_SPACE]:
 		var swing := {"action": &"swing", "source": &"simulation", "time_ms": Time.get_ticks_msec()}
+		if code == KEY_SPACE:
+			stamps.fill(-1)
+			swing.both = true
 		if code != KEY_J: handle(swing, 0)
 		if code != KEY_F: handle(swing, 1)
 		return

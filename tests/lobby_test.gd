@@ -75,6 +75,63 @@ func shot(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("/tmp/mg-"+file+".png")
 
+func check_selection_sound() -> void:
+	var sound := lobby.selection_sound
+	sound.stop()
+	tap(KEY_RIGHT)
+	check(lobby.selected == 1 and sound.playing, "向右选择时播放音效")
+	var pitch := sound.pitch_scale
+	var playback := sound.get_stream_playback()
+	key_event(KEY_RIGHT,true,false,false,true)
+	hover(910,300)
+	check(lobby.selected == 1 and sound.get_stream_playback() == playback, "长按或悬停在原卡片上不重播")
+	tap(KEY_LEFT)
+	check(lobby.selected == 0 and sound.playing and sound.pitch_scale < pitch, "向左选择时播放较低提示音")
+	sound.stop()
+	hover(910,300)
+	check(lobby.selected == 1 and sound.playing, "悬停选中另一张卡片播放一次")
+	sound.stop()
+	button(JOY_BUTTON_DPAD_LEFT)
+	check(lobby.selected == 0 and sound.playing, "十字键选择带音效")
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_X
+	stick.axis_value = 0.9
+	sound.stop()
+	root.push_input(stick)
+	check(lobby.selected == 1 and sound.playing, "摇杆选择带音效")
+	sound.stop()
+	root.push_input(stick)
+	check(lobby.selected == 1 and not sound.playing, "持续拨动摇杆不会重复响")
+	stick.axis_value = 0
+	root.push_input(stick)
+	tap(KEY_LEFT)
+
+func check_rope_taps() -> void:
+	var game := lobby.controls
+	key_event(KEY_SPACE,true)
+	for i in 5:
+		key_event(KEY_SPACE,true,false,false,true)
+	key_event(KEY_SPACE,false)
+	check(game.today == 1 and game.turns_left == 1.0, "长按空格只跳一次")
+	game._physics_process(0.12)
+	var phase: float = game.rope_phase()
+	for i in 4: tap(KEY_SPACE)
+	check(game.today == 5 and game.session.score == 5, "快速点按空格逐次计数")
+	check(phase > 0 and is_equal_approx(phase,game.rope_phase()), "新按键不打断当前绳圈")
+	var landings := 0
+	for i in 60:
+		game._physics_process(1.0/60.0)
+		if game.landing == 1.0: landings += 1
+	check(landings == 5 and game.turns_left == 0 and game.today == 5, "五次输入对应五次落地，停手不补跳")
+	click(640,400)
+	click(640,400)
+	check(game.today == 7, "双击模拟两次跳跃")
+	tap(KEY_PLUS)
+	tap(KEY_SPACE)
+	tap(KEY_A)
+	game._physics_process(0.5)
+	check(game.turns_left == 0 and game.landing == 0 and game.today == 7, "暂停清空未完成动作，恢复后不补跳")
+
 func check_rope_keys() -> void:
 	tap(KEY_A)
 	var game := lobby.controls
@@ -298,6 +355,7 @@ func run() -> void:
 	tap(KEY_K,true)
 	tap(KEY_A)
 	check(lobby.simulation and not lobby.active, "说明 A 仅启用模拟")
+	check_selection_sound()
 	await check_rope_keys()
 	await check_fruit_keys()
 	tap(KEY_PLUS)
@@ -412,8 +470,7 @@ func run() -> void:
 	await process_frame
 	click(260,300)
 	check(lobby.active.has_node("Game"),"鼠标选游戏")
-	tap(KEY_SPACE)
-	check(lobby.active.get_node("Game").today == 1,"空格模拟双手")
+	check_rope_taps()
 	tap(KEY_K,true)
 	tap(KEY_BACKSPACE)
 	tap(KEY_A)

@@ -28,11 +28,14 @@ func run() -> void:
 	g.begin()
 	for i in 7:
 		g.config.set_value("jumps",g.date_back(i),[0,50,120,82,104,25,66][i])
-	for i in 64: g.jump(500*i)
-	g._physics_process(0.235)
+	for i in 64:
+		g.jump(500*i)
+		g._physics_process(0.25 if i==63 else 0.5)
 	await shot("每日跳绳")
-	for i in range(64,100): g.jump(500*i)
-	g._physics_process(0.48)
+	g._physics_process(0.25)
+	for i in range(64,100):
+		g.jump(500*i)
+		g._physics_process(0.5)
 	await shot("达成目标")
 	g.open_page("history")
 	await shot("七天记录")

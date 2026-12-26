@@ -22,6 +22,7 @@ var simulation := false
 var stick_held := false
 var font := SystemFont.new()
 @onready var guide: Node2D = $Overlay/Guide
+@onready var selection_sound: AudioStreamPlayer = $Selection
 
 func _ready() -> void:
 	font.font_names = PackedStringArray(["PingFang SC", "Heiti SC", "Arial"])
@@ -98,6 +99,13 @@ func visible_games() -> Array:
 func card_rect(index: int) -> Rect2:
 	return Rect2(98 + 564 * (index % 2), 175 - (12 if selected == index else 0), 520, 390)
 
+func _select_game(index: int) -> void:
+	if index == selected: return
+	selection_sound.pitch_scale = 1.20 if index > selected else 1.02
+	selected = index
+	selection_sound.play()
+	queue_redraw()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if active or guide.visible: return
 	var step := 0
@@ -128,14 +136,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if clicked or (event is InputEventMouseMotion and not event.relative.is_zero_approx()):
 			for i in visible_games():
 				if card_rect(i).has_point(event.position):
-					if selected != i:
-						selected = i
-						queue_redraw()
+					_select_game(i)
 					start = clicked
 					break
 	if step != 0:
-		selected = posmod(selected + step, GAMES.size())
-		queue_redraw()
+		_select_game(posmod(selected + step, GAMES.size()))
 	if start: launch()
 	get_viewport().set_input_as_handled()
 
