@@ -1,0 +1,51 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://games/fruit/scripts/input/VirtualInputProvider.gd" id="1_input"]
+[ext_resource type="Script" path="res://games/fruit/scripts/motion/MotionRecognizer.gd" id="2_motion"]
+[ext_resource type="Script" path="res://games/fruit/scripts/game/FruitSlicer.gd" id="3_slicer"]
+[ext_resource type="Script" path="res://games/fruit/scripts/audio/SoundBank.gd" id="4_sound"]
+[ext_resource type="Script" path="res://games/fruit/scripts/ui/GameHud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://games/fruit/scripts/ui/WoodBackground.gd" id="6_wood"]
+[ext_resource type="Script" path="res://games/fruit/scripts/input/SwitchGamepadProvider.gd" id="7_gamepad"]
+[ext_resource type="Script" path="res://games/fruit/scripts/ui/CutFeedback.gd" id="8_feedback"]
+
+[node name="Main" type="Node2D"]
+
+[node name="WoodBackground" type="Node2D" parent="."]
+script = ExtResource("6_wood")
+slicer_path = NodePath("../FruitSlicer")
+
+[node name="VirtualInputProvider" type="Node" parent="."]
+script = ExtResource("1_input")
+controls_path = NodePath("../SwitchGamepadProvider")
+
+[node name="MotionRecognizer" type="Node" parent="VirtualInputProvider"]
+script = ExtResource("2_motion")
+
+[node name="SwitchGamepadProvider" type="Node" parent="."]
+script = ExtResource("7_gamepad")
+
+[node name="SoundBank" type="Node" parent="."]
+script = ExtResource("4_sound")
+slicer_path = NodePath("../FruitSlicer")
+
+[node name="FruitSlicer" type="Node2D" parent="."]
+script = ExtResource("3_slicer")
+input_provider_path = NodePath("../VirtualInputProvider")
+
+[node name="CutFeedback" type="Node2D" parent="." node_paths=PackedStringArray("slicer", "hud")]
+script = ExtResource("8_feedback")
+slicer = NodePath("../FruitSlicer")
+hud = NodePath("../GameHud")
+
+[node name="GameHud" type="Node2D" parent="."]
+script = ExtResource("5_hud")
+slicer_path = NodePath("../FruitSlicer")
+mouse_provider_path = NodePath("../VirtualInputProvider")
+gamepad_provider_path = NodePath("../SwitchGamepadProvider")
+sound_bank_path = NodePath("../SoundBank")
+
+[connection signal="slash_detected" from="SwitchGamepadProvider" to="FruitSlicer" method="_on_slash_detected"]
+[connection signal="device_changed" from="SwitchGamepadProvider" to="GameHud" method="_on_device_changed"]
+[connection signal="cut_landed" from="FruitSlicer" to="SwitchGamepadProvider" method="on_cut_landed"]
+[connection signal="bomb_hit" from="FruitSlicer" to="SwitchGamepadProvider" method="on_bomb_hit"]

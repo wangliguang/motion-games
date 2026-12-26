@@ -1,0 +1,63 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 424" width="768" height="848">
+  <!-- Each shell is 143.6 x 408 in the viewBox. -->
+  <defs>
+    <linearGradient id="cyan" x2=".85" y2="1">
+      <stop stop-color="#54edff"/><stop offset=".55" stop-color="#10cee9"/><stop offset="1" stop-color="#0699bd"/>
+    </linearGradient>
+    <linearGradient id="red" x2=".75" y2="1">
+      <stop stop-color="#ff8564"/><stop offset=".55" stop-color="#ff523f"/><stop offset="1" stop-color="#d9313b"/>
+    </linearGradient>
+    <linearGradient id="rubber" x2=".25" y2="1">
+      <stop stop-color="#53607a"/><stop offset="1" stop-color="#16263e"/>
+    </linearGradient>
+    <g id="stick" stroke="#091a37">
+      <circle cy="4" r="37" opacity=".24"/>
+      <circle r="36" fill="#162238" stroke-width="3"/>
+      <circle cy="-2" r="31" fill="url(#rubber)" stroke-width="2"/>
+      <circle cy="-2" r="24" fill="none" stroke-width="1.7"/>
+      <path d="M-26-12Q-19-30 1-30" fill="none" stroke="#78829a" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <g id="cap">
+      <circle cy="2" r="13" fill="#0a1a31"/>
+      <circle r="12.5" fill="url(#rubber)" stroke="#0a1a31" stroke-width="1.5"/>
+    </g>
+    <g id="diamond">
+      <use xlink:href="#cap" y="-29"/><use xlink:href="#cap" y="29"/><use xlink:href="#cap" x="-29"/><use xlink:href="#cap" x="29"/>
+    </g>
+    <path id="shell" d="M143.6 6V402Q143.6 408 137.6 408H102C42 408 0 369 0 309V97C0 38 41 0 100 0H137.6Q143.6 0 143.6 6Z"/>
+    <g id="edge">
+      <path d="M7 293V97Q9 12 100 7H129" fill="none" stroke="white" opacity=".48" stroke-width="4" stroke-linecap="round"/>
+      <path d="M6 320Q17 404 103 404H140V393H101Q27 393 6 320Z" fill="#09182f" opacity=".18"/>
+      <rect x="137" y="6" width="6" height="395" rx="2" fill="#21304a"/>
+      <path d="M134 12V390" stroke="#ffffff" stroke-width="1.6" opacity=".45"/>
+    </g>
+    <path id="bumper" d="M4 75Q12-5 119-5L125 9 10 86Z" fill="#15273b" stroke="#071834" stroke-width="3"/>
+  </defs>
+  <g transform="translate(15 9)">
+    <use xlink:href="#bumper"/>
+    <use xlink:href="#shell" fill="url(#cyan)" stroke="#091e41" stroke-width="5"/>
+    <use xlink:href="#edge"/>
+    <rect x="99" y="31" width="24" height="8" rx="2" fill="#192738"/>
+    <use xlink:href="#stick" x="70" y="99"/>
+    <g transform="translate(70 218)">
+      <use xlink:href="#diamond"/>
+      <path d="M-6-25L0-34 6-25Z M-6 25L0 34 6 25Z M-25-6L-34 0 -25 6Z M25-6L34 0 25 6Z" fill="#a6b2bf"/>
+    </g>
+    <rect x="88" y="273" width="28" height="28" rx="4" fill="#24354a" stroke="#0d2138" stroke-width="2"/>
+    <circle cx="102" cy="287" r="9" fill="#112239"/>
+  </g>
+  <g transform="translate(369 9) scale(-1 1)">
+    <use xlink:href="#bumper"/>
+    <use xlink:href="#shell" fill="url(#red)" stroke="#091e41" stroke-width="5"/>
+    <use xlink:href="#edge"/>
+    <path d="M111 24V46M100 35H122" stroke="#192738" stroke-width="8"/>
+    <use xlink:href="#stick" x="70" y="218"/>
+    <circle cx="102" cy="287" r="16" fill="#a7b6cc" stroke="#12233e" stroke-width="2"/>
+    <circle cx="102" cy="287" r="12" fill="#2e3c54"/>
+    <path d="M95 286L102 280 109 286H107V293H97V286Z" fill="#091832"/>
+  </g>
+  <g transform="translate(299 99)">
+    <use xlink:href="#diamond"/>
+    <path d="M-4-34L4-24M4-34L-4-24M-33-5L-29 1 -25-5M-29 1V6M24 6L29-5 34 6M26 2H32M-3 24V35H1Q6 35 5 32Q5 29 1 29H-3H1Q5 29 4 26Q4 24 1 24Z" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

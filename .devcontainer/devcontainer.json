@@ -1,0 +1,6 @@
+{
+  "name": "体感乐园 · Godot 4.8",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk libfontconfig1 libx11-6 libxcursor1 libxinerama1 libxrandr2 libxi6 libgl1 unzip && bash cloud/setup.sh",
+  "remoteEnv": { "GODOT": "/home/vscode/.local/bin/godot-4.8" }
+}

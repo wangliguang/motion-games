@@ -1,0 +1,164 @@
+extends Node2D
+
+const GAMES := [
+	{"name": "海风跳绳", "controls": "Game", "scene": "res://games/rope/scenes/main.tscn", "size": Vector2i(1280,720),
+	"cover": preload("res://hub/rope.png"), "crop": Rect2(340,75,748,421),
+	"gear": "双手柄", "description": "双手转腕，挑战每日目标"},
+	{"name": "JoyFruit", "controls": "GameHud", "scene": "res://games/fruit/scenes/Main.tscn", "size": Vector2i(1920,1080),
+	"cover": preload("res://games/fruit/assets/textures/poster.png"), "crop": Rect2(0,0,1672,941),
+	"gear": "单手柄", "description": "挥动切水果，挑战三种玩法"}
+]
+const SEA := preload("res://games/fruit/assets/textures/sea.png")
+const INK := Color("0c3152")
+const GOLD := Color("ffdc45")
+const PAPER := Color("fffdf2")
+var selected := 0
+var active: Node
+var controls: Node
+var simulation := false
+var stick_held := false
+var font := SystemFont.new()
+@onready var guide: Node2D = $Overlay/Guide
+
+func _ready() -> void:
+	font.font_names = PackedStringArray(["PingFang SC", "Heiti SC", "Arial"])
+	font.font_weight = 800
+	guide.visibility_changed.connect(_on_guide_visibility_changed)
+	Input.joy_connection_changed.connect(func(_id: int, _online: bool) -> void:
+		stick_held = false
+		queue_redraw())
+	simulation = OS.get_cmdline_user_args().has("--playtest")
+	if not OS.get_cmdline_args().has("--script"):
+		import_saves(OS.get_user_data_dir())
+	show_lobby()
+
+# 只读取旧工程的白名单文件，已有存档永远优先。
+func import_saves(folder: String) -> void:
+	var sources := {"daily.cfg":"海风跳绳", "joyfruit_best.cfg":"JoyFruit", "joyfruit_settings.cfg":"JoyFruit"}
+	for file: String in sources:
+		var source := folder.get_base_dir().path_join(sources[file]).path_join(file)
+		var target := folder.path_join(file)
+		if FileAccess.file_exists(source) and not FileAccess.file_exists(target):
+			if DirAccess.copy_absolute(source, target) != OK:
+				push_warning("无法导入原有存档 " + file)
+
+func show_lobby() -> void:
+	if active:
+		active.free()
+		controls = null
+		active = null
+	get_window().content_scale_size = Vector2i(1280,720)
+	get_window().title = "体感乐园 · 试玩" if simulation else "体感乐园"
+	_sync_pointer()
+	stick_held = false
+	queue_redraw()
+
+func launch() -> void:
+	var entry: Dictionary = GAMES[selected]
+	get_window().content_scale_size = entry.size
+	active = load(entry.scene).instantiate()
+	active.set_meta("simulation", simulation)
+	controls = active.get_node(entry.controls)
+	controls.return_requested.connect(show_lobby, CONNECT_DEFERRED)
+	$Content.add_child(active)
+	queue_redraw()
+
+func set_simulation(value: bool) -> void:
+	if simulation == value: return
+	var restart := active != null and value
+	simulation = value
+	show_lobby()
+	if restart: launch()
+
+func _sync_pointer() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if simulation or guide.visible else Input.MOUSE_MODE_HIDDEN
+
+func _on_guide_visibility_changed() -> void:
+	_sync_pointer()
+	if controls:
+		controls.set_guide_open(guide.visible)
+
+func visible_games() -> Array:
+	var first := selected - selected % 2
+	return range(first, mini(GAMES.size(), first + 2))
+
+func card_rect(index: int) -> Rect2:
+	return Rect2(98 + 564 * (index % 2), 175 - (12 if selected == index else 0), 520, 390)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if active or guide.visible: return
+	var step := 0
+	var start := false
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]:
+		if absf(event.axis_value) < 0.35: stick_held = false
+		if not stick_held and absf(event.axis_value) > 0.7:
+			step = 1 if event.axis_value > 0 else -1
+			stick_held = true
+	elif event is InputEventJoypadButton and event.pressed:
+		var device_name := Input.get_joy_name(event.device).to_lower()
+		var left := "(l)" in device_name or "left" in device_name
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT: step = -1
+			JOY_BUTTON_DPAD_RIGHT:
+				if left: start = true
+				else: step = 1
+			JOY_BUTTON_A, JOY_BUTTON_START, JOY_BUTTON_BACK: start = true
+	elif simulation and event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_LEFT, KEY_UP: step = -1
+			KEY_RIGHT, KEY_DOWN: step = 1
+			KEY_ENTER, KEY_KP_ENTER: start = true
+	elif simulation and event is InputEventMouse:
+		var clicked: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+		if clicked or (event is InputEventMouseMotion and not event.relative.is_zero_approx()):
+			for i in visible_games():
+				if card_rect(i).has_point(event.position):
+					if selected != i:
+						selected = i
+						queue_redraw()
+					start = clicked
+					break
+	if step != 0:
+		selected = posmod(selected + step, GAMES.size())
+		queue_redraw()
+	if start: launch()
+	get_viewport().set_input_as_handled()
+
+func box(rect: Rect2, color: Color, radius: int) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	draw_style_box(style, rect)
+
+func label(value: String, x: float, y: float, size: int, color: Color, outline := 0) -> void:
+	var pos := Vector2(x - font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x / 2,
+		y + (font.get_ascent(size) - font.get_descent(size)) / 2)
+	if outline: draw_string_outline(font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, INK)
+	draw_string(font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+func _draw() -> void:
+	if active: return
+	draw_texture_rect(SEA, Rect2(0,0,1280,720), false)
+	draw_rect(Rect2(0,0,1280,720),Color("06406c40"))
+	label("体感乐园", 640, 80, 68, PAPER, 12)
+	for i in visible_games():
+		var game: Dictionary = GAMES[i]
+		var r := card_rect(i)
+		var p := r.position
+		box(Rect2(p + Vector2(0,9),r.size).grow(9), INK, 32)
+		box(r.grow(10), INK, 32)
+		box(r.grow(5), GOLD if i == selected else Color("bbebf5"), 27)
+		box(r, PAPER, 24)
+		draw_texture_rect_region(game.cover,Rect2(p + Vector2(12,12),Vector2(496,279)),game.crop)
+		label(game.name,p.x+130,p.y+339,36,INK)
+		box(Rect2(p+Vector2(360,315),Vector2(132,48)),INK,24)
+		label(game.gear,p.x+426,p.y+339,22,PAPER)
+		if i == selected:
+			box(Rect2(p+Vector2(163,-23),Vector2(194,51)),INK,25)
+			label("▶   进入游戏",p.x+260,p.y+2,23,GOLD)
+	label(GAMES[selected].description,640,602,27,PAPER,6)
+	box(Rect2(128,636,1024,60),INK,30)
+	var hint := "左右拨动摇杆选择     ·     A 或 ＋ / − 进入     ·     游戏首页按 B 返回"
+	if not simulation and Input.get_connected_joypads().is_empty():
+		hint = "请打开系统蓝牙，长按手柄侧面 SYNC 至指示灯滚动，选择 Joy-Con 连接"
+	label(hint,640,666,22,PAPER)

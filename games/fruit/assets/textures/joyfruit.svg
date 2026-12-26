@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0983ff"/><stop offset="1" stop-color="#62f5ee"/></linearGradient>
+    <linearGradient id="citrus" x2=".2" y2="1"><stop stop-color="#ffe32b"/><stop offset=".72" stop-color="#ff9411"/><stop offset="1" stop-color="#ff5923"/></linearGradient>
+  </defs>
+  <rect x="10" y="10" width="236" height="236" rx="54" fill="#082558"/>
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#sky)"/>
+  <g stroke="#071e46" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-10 128 128)">
+    <path d="M128 65Q84 64 79 25Q129 15 128 65Q146 9 201 34Q178 74 128 65Z" fill="#98e52f"/>
+    <circle cx="128" cy="142" r="87" fill="url(#citrus)"/>
+    <path d="M48 108Q104 69 209 100L198 78Q110 49 58 85Z" fill="#ff4749"/>
+    <path fill="#092454" d="M39 118Q85 106 119 117L137 117Q172 107 217 118L212 129Q204 172 164 157Q149 153 140 129L116 129Q106 163 75 160Q50 159 44 129Z"/>
+    <path d="M65 142L83 123M78 147L99 125M160 139L176 123" stroke="#4687d2"/>
+    <path d="M101 171Q128 180 154 170Q148 204 127 203Q107 201 101 171Z" fill="#e73156"/>
+    <path d="M105 175Q129 181 151 174" stroke="#fff" stroke-width="5"/>
+    <path d="M54 73V31M33 52H75" stroke="white" stroke-width="8"/>
+  </g>
+</svg>

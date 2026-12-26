@@ -1,0 +1,396 @@
+extends Node
+
+signal return_requested
+var simulation := false
+var guide_open := false
+const Wrist = preload("res://games/rope/scripts/wrist.gd")
+const TARGETS := [20,50,100,150,200,300,500,1000]
+const GAP_MS := 200
+const MIN_CYCLE_MS := 300
+var session := preload("res://addons/motion_game_core/runtime/round.gd").new()
+var fx := preload("res://games/rope/scripts/impact.gd").new()
+var hands: Array[Wrist] = []
+var stamps: Array[int] = [-1,-1]
+var last_jump := -1
+var setting_row := 0
+var pairing_help := false
+var pair_confirmed := false
+var connection_issue := ""
+var vertical_axis := 0
+var horizontal_axis := 0
+var labels_swapped := false
+var focused := true
+var panel := ""
+var page_before := ""
+var day := ""
+var today := 0
+var goal := 100
+var config := ConfigFile.new()
+var muted := false
+var vibration := true
+var easy := true
+var reduced := false
+var cycle := 0.0
+var duration := 0.47
+var landing := 0.0
+var celebrate := 0.0
+var pop := 0.0
+var hint := ""
+var hint_time := 0.0
+var idle := 0.0
+var check_date := 0.0
+var outfit := 0
+var file := "user://daily.cfg"
+var save_failed := false
+
+func _ready() -> void:
+	simulation = get_parent().get_meta("simulation", false)
+	if simulation or OS.get_cmdline_args().has("--script"): file = ""
+	if file!="": config.load(file)
+	load_day(Time.get_date_string_from_system())
+	goal = config.get_value("prefs","goal",100)
+	if goal not in TARGETS: goal=100
+	muted = config.get_value("prefs","muted",false)
+	vibration = config.get_value("prefs","vibration",true)
+	easy = config.get_value("prefs","easy",true)
+	reduced = config.get_value("prefs","reduced",false)
+	outfit = clampi(config.get_value("prefs","outfit",0),0,2)
+	add_child(fx)
+	fx.muted=muted
+	for track: AudioStreamPlayer in fx.tracks.values(): track.volume_db=-6.5
+	for i in 2:
+		var hand := Wrist.new()
+		hand.keyboard=false
+		hand.auto_bind=false
+		hand.player_id=i+1
+		hand.detector.threshold = 2.0 if easy else 3.0
+		hands.append(hand)
+		add_child(hand)
+		# 菜单统一在本节点读取，避免框架默认确认键与竖握键位重复响应。
+		hand.set_process_input(false)
+		hand.action.connect(handle.bind(i))
+		hand.status_changed.connect(_status)
+	if simulation: return
+	Input.joy_connection_changed.connect(_connection)
+	scan()
+
+func load_day(date: String) -> void:
+	if day==date: return
+	day=date
+	today=config.get_value("jumps",day,0)
+	celebrate=0
+
+func date_back(days: int) -> String:
+	return Time.get_date_string_from_unix_time(Time.get_unix_time_from_datetime_string(day)-86400*days)
+
+func save() -> void:
+	config.set_value("jumps",day,today)
+	config.set_value("targets",day,goal)
+	for prop in ["goal","muted","easy","vibration","reduced","outfit"]:
+		config.set_value("prefs",prop,get(prop))
+	if file!="": save_failed=config.save(file)!=OK
+
+func change_goal(step: int) -> void:
+	goal=TARGETS[clampi(TARGETS.find(goal)+step,0,TARGETS.size()-1)]
+	save()
+
+func option(row: int) -> void:
+	match row:
+		0:
+			easy=not easy
+			for h in hands: h.detector.threshold=2.0 if easy else 3.0
+		1:
+			muted=not muted
+			fx.muted=muted
+			if muted: fx.stop()
+		2:
+			vibration=not vibration
+			if not vibration: stop_rumble()
+		3: reduced=not reduced
+		4: outfit=(outfit+1)%3
+	save()
+
+func _connection(_id: int,_connected: bool) -> void:
+	scan.call_deferred()
+
+func scan() -> void:
+	connection_issue=""
+	for id in Input.get_connected_joypads():
+		var title := Input.get_joy_name(id).to_lower()
+		if "joy-con" not in title and "joycon" not in title:
+			if not ready_pair(): connection_issue="请分别连接两只支持体感的 Joy-Con"
+			continue
+		if "pair" in title or ("(l)" in title and "(r)" in title) or "(l+r)" in title:
+			connection_issue="当前为合并手柄，请分别配对后重启游戏"
+			continue
+		if "(l)" in title or "left" in title: bind_hand(0,id)
+		elif "(r)" in title or "right" in title: bind_hand(1,id)
+		else: connection_issue="按左手柄 L、右手柄 R 分别绑定"
+
+func bind_hand(i: int,id: int) -> void:
+	if id<0 or hands[i].device>=0 or hands[1-i].device==id: return
+	if not hands[i].bind_device(id):
+		connection_issue="未能启用体感，请断开后重新连接手柄"
+
+func ready_pair() -> bool:
+	return hands.size()==2 and hands[0].device>=0 and hands[1].device>=0 and hands[0].device!=hands[1].device and hands[0].calibrated and hands[1].calibrated
+
+func connecting() -> bool:
+	return not simulation and (pairing_help or not pair_confirmed or not ready_pair())
+
+func _status(_message: String) -> void:
+	if not ready_pair():
+		pair_confirmed=false
+		pairing_help=false
+		pause_game()
+
+func pulse() -> void:
+	if not vibration or connecting(): return
+	for h in hands:
+		if h.device in Input.get_connected_joypads():
+			Input.start_joy_vibration(h.device,0.28,0.25,0.042)
+
+func stop_rumble() -> void:
+	for h in hands:
+		if h.device in Input.get_connected_joypads(): Input.stop_joy_vibration(h.device)
+
+func reset_input() -> void:
+	stamps.fill(-1)
+	vertical_axis=0
+	horizontal_axis=0
+	last_jump=-1
+	for hand in hands: hand.cancel()
+	stop_rumble()
+	fx.stop()
+	hint_time=0
+
+func set_guide_open(value: bool) -> void:
+	guide_open = value
+	if value: pause_game()
+	else: reset_input()
+
+func pause_game() -> void:
+	if session.state==&"playing":
+		session.apply(&"pause")
+		panel="pause"
+	reset_input()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		focused=false
+		pause_game()
+	elif what==NOTIFICATION_APPLICATION_FOCUS_IN:
+		focused=true
+
+func open_page(name_: String) -> void:
+	if connecting(): return
+	if name_=="settings": setting_row=0
+	if panel==name_:
+		close_page()
+		return
+	if session.state==&"playing": pause_game()
+	if panel not in ["history","settings"]: page_before=panel
+	panel=name_
+	reset_input()
+
+func close_page() -> void:
+	if panel in ["history","settings"]:
+		panel=page_before
+	elif panel=="pause":
+		begin()
+	else: panel=""
+
+func begin(auto_start:=false) -> void:
+	if panel in ["history","settings"] or session.state==&"playing": return
+	if connecting() or not focused: return
+	if session.state!=&"paused":
+		cycle=0
+		landing=0
+		celebrate=0
+		pop=0
+		idle=0
+	panel=""
+	if not auto_start: reset_input()
+	session.apply(&"confirm")
+
+func finish() -> void:
+	if session.state==&"paused": session.apply(&"confirm")
+	if session.state!=&"playing": return
+	session.apply(&"finish")
+	reset_input()
+	cycle=0
+	landing=0
+	celebrate=0
+	panel="summary"
+	save()
+
+func handle(event: Dictionary, side: int) -> void:
+	if side not in [0,1] or event.get("source") != (&"simulation" if simulation else &"joy"): return
+	if event.action==&"disconnected":
+		pair_confirmed=false
+		pause_game()
+		return
+	if guide_open or event.action!=&"swing" or connecting() or not focused: return
+	if panel!="" or session.state==&"paused": return
+	var ms: int=event.time_ms
+	if last_jump>=0 and ms-last_jump<MIN_CYCLE_MS: return
+	if stamps[side]>=0 and ms-stamps[side]<=GAP_MS: return
+	stamps[side]=ms
+	if stamps[1-side]<0 or absi(ms-stamps[1-side])>GAP_MS: return
+	if session.state!=&"playing": begin(true)
+	stamps.fill(-1)
+	jump(ms)
+
+func jump(ms: int) -> void:
+	if connecting() or session.state!=&"playing" or panel!="" or not focused: return
+	load_day(Time.get_date_string_from_system())
+	var interval := ms-last_jump
+	if last_jump>=0 and interval>1800: session.record(false)
+	duration=clampf(interval/1000.0*0.94,0.29,0.52) if last_jump>=0 else 0.45
+	last_jump=ms
+	session.record(true)
+	today+=1
+	save()
+	hint_time=0
+	idle=0
+	landing=0
+	cycle=duration
+	pop=0.23
+	fx.play("launch",1.12)
+	if today==goal:
+		celebrate=2.4
+		fx.play("star")
+	elif today%10==0: fx.play("chain",1.08)
+
+func _physics_process(delta: float) -> void:
+	check_date-=delta
+	if check_date<=0:
+		check_date=1
+		load_day(Time.get_date_string_from_system())
+	if panel!="": return
+	hint_time=maxf(0,hint_time-delta)
+	for i in 2:
+		if stamps[i]>=0 and Time.get_ticks_msec()-stamps[i]>GAP_MS:
+			stamps[i]=-1
+			hint="双手一起转腕"
+			hint_time=1
+	if session.state!=&"playing": return
+	idle+=delta
+	landing=maxf(0,landing-delta)
+	pop=maxf(0,pop-delta)
+	celebrate=maxf(0,celebrate-delta)
+	var before:=cycle
+	cycle=maxf(0,cycle-delta)
+	if before>duration*0.18 and cycle<=duration*0.18:
+		landing=0.19
+		fx.play("land",1.65)
+		pulse()
+
+func navigate(dx: int,dy: int) -> void:
+	if panel=="settings":
+		setting_row=posmod(setting_row+dy,5)
+	elif panel=="" and dx!=0:
+		change_goal(dx)
+
+func stick(e: InputEventJoypadMotion) -> void:
+	if e.axis not in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]: return
+	var vertical := e.axis==JOY_AXIS_LEFT_Y
+	var held := vertical_axis if vertical else horizontal_axis
+	var next := held
+	if absf(e.axis_value)<0.35: next=0
+	elif absf(e.axis_value)>0.7: next=1 if e.axis_value>0 else -1
+	if held==next: return
+	if vertical: vertical_axis=next
+	else: horizontal_axis=next
+	if next!=0: navigate(0 if vertical else next,next if vertical else 0)
+
+func _input(e: InputEvent) -> void:
+	if not focused: return
+	if simulation:
+		_simulate(e)
+		return
+	if e is InputEventJoypadMotion:
+		if not connecting() and e.device==hands[0].device: stick(e)
+		return
+	if not e is InputEventJoypadButton or not e.pressed or e.is_echo() or e.device<0: return
+	var key: int=e.button_index
+	if not ready_pair() and (key==JOY_BUTTON_B or key==JOY_BUTTON_DPAD_LEFT):
+		if e.device in Input.get_connected_joypads():
+			return_requested.emit()
+		return
+	if e.device not in [hands[0].device,hands[1].device]:
+		if key==JOY_BUTTON_LEFT_SHOULDER: bind_hand(0,e.device)
+		elif key==JOY_BUTTON_RIGHT_SHOULDER: bind_hand(1,e.device)
+		return
+	if key==JOY_BUTTON_RIGHT_SHOULDER:
+		for hand in hands:
+			if hand.device>=0: hand.recenter()
+		scan()
+		return
+	if not ready_pair(): return
+	# SDL 可能按物理位置或标注上报。用玩家在连接页按下的 A 确认布局。
+	if not pair_confirmed:
+		if e.device!=hands[1].device or key not in [JOY_BUTTON_A,JOY_BUTTON_B]: return
+		labels_swapped=key==JOY_BUTTON_B
+		pair_confirmed=true
+		reset_input()
+		if panel=="pause": begin()
+		return
+	if labels_swapped:
+		match key:
+			JOY_BUTTON_A: key=JOY_BUTTON_B
+			JOY_BUTTON_B: key=JOY_BUTTON_A
+			JOY_BUTTON_X: key=JOY_BUTTON_Y
+			JOY_BUTTON_Y: key=JOY_BUTTON_X
+	_menu_button(key)
+
+func _menu_button(key: int) -> void:
+	if pairing_help:
+		if key in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_A]: pairing_help=false
+		return
+	match key:
+		JOY_BUTTON_LEFT_SHOULDER:
+			pause_game()
+			pairing_help=true
+		JOY_BUTTON_DPAD_LEFT: navigate(-1,0)
+		JOY_BUTTON_DPAD_RIGHT: navigate(1,0)
+		JOY_BUTTON_DPAD_UP: navigate(0,-1)
+		JOY_BUTTON_DPAD_DOWN: navigate(0,1)
+		JOY_BUTTON_X: open_page("history")
+		JOY_BUTTON_Y: open_page("settings")
+		JOY_BUTTON_START,JOY_BUTTON_BACK:
+			if panel!="": close_page()
+			else: pause_game()
+		JOY_BUTTON_A:
+			if panel=="settings": option(setting_row)
+			elif panel=="history": close_page()
+			else: begin()
+		JOY_BUTTON_B:
+			if panel=="pause": finish()
+			elif panel!="": close_page()
+			elif session.state != &"playing": return_requested.emit()
+
+func _simulate(event: InputEvent) -> void:
+	var code := KEY_NONE
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		code = KEY_SPACE
+	elif event is InputEventKey and event.pressed and not event.echo:
+		code = event.keycode
+	else:
+		return
+	match code:
+		KEY_F, KEY_J, KEY_SPACE:
+			var swing := {"action": &"swing", "source": &"simulation", "time_ms": Time.get_ticks_msec()}
+			if code != KEY_J: handle(swing, 0)
+			if code != KEY_F: handle(swing, 1)
+		KEY_LEFT: navigate(-1,0)
+		KEY_RIGHT: navigate(1,0)
+		KEY_UP: navigate(0,-1)
+		KEY_DOWN: navigate(0,1)
+		KEY_X: _menu_button(JOY_BUTTON_X)
+		KEY_Y: _menu_button(JOY_BUTTON_Y)
+		KEY_ENTER, KEY_KP_ENTER: _menu_button(JOY_BUTTON_A)
+		KEY_Q: _menu_button(JOY_BUTTON_B)
+		KEY_ESCAPE:
+			if panel == "": pause_game()
+			else: close_page()

@@ -1,0 +1,13 @@
+.godot/
+.DS_Store
+*.app/
+*.zip
+*.dmg
+*.p12
+.env
+export_credentials.cfg
+__pycache__/
+*.tmp
+*.swp
+**/预览/*
+!**/预览/.gdignore

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect x="36" y="36" width="440" height="440" rx="104" fill="#95dff0"/>
+<ellipse cx="256" cy="378" rx="124" ry="43" fill="#f45d49"/>
+<ellipse cx="256" cy="278" rx="162" ry="142" fill="#163349"/>
+<path fill="#fffef6" d="M256 242C205 173 124 226 124 299C124 443 388 443 388 299C388 226 307 173 256 242"/>
+<g fill="#163349"><ellipse cx="191" cy="302" rx="16" ry="22"/><ellipse cx="321" cy="302" rx="16" ry="22"/></g>
+<g fill="#ffa38a"><ellipse cx="164" cy="336" rx="26" ry="13"/><ellipse cx="348" cy="336" rx="26" ry="13"/></g>
+<ellipse cx="256" cy="326" rx="33" ry="20" fill="#ffb635"/>
+<path d="M131 189C134 65 378 65 381 189" fill="#fa604d"/>
+<rect x="113" y="160" width="286" height="53" rx="26" fill="#ff7961"/>
+<circle cx="256" cy="93" r="32" fill="#fffef6"/>
+<rect x="290" y="166" width="59" height="39" rx="9" fill="#fff4d9"/>
+<rect x="304" y="182" width="30" height="8" rx="4" fill="#fa604d"/>
+</svg>
