@@ -30,3 +30,13 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           bash cloud/upload.sh "$RUNNER_TEMP/game/motion.pck" "$GITHUB_SHA"
+      - name: 同步到独立公开更新分支
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_UPDATE_TOKEN: ${{ secrets.PUBLIC_UPDATE_TOKEN }}
+        run: |
+          if [[ -z "$PUBLIC_UPDATE_TOKEN" ]]; then
+            echo "::warning::未配置 PUBLIC_UPDATE_TOKEN，仅发布私有试玩包。请同步公开分支。"
+            exit 0
+          fi
+          bash cloud/publish-public.sh "$GITHUB_SHA"

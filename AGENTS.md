@@ -26,7 +26,7 @@
 
 每次修改提交后，按[技能中的手动更新流程](addons/motion_game_core/.agents/skills/godot-motion-game-asset-pipeline/references/version-management.md#体感乐园发布与手动重启)核对发布版本。由用户决定重启时机。保留启动检查，运行期间不轮询更新，发布后不自动重启。仅 Mac 云端试玩在按下 Command + R 时通过 `hub/preview_update.gd` 调用入口的 `--check`，校验后与启动时的实际运行版本比较，只有新版才重启。版本相同则提示已是最新版并保留对局。此组合键独立于键鼠模拟开关，优先于游戏 R 操作，长按和检查期间再次按下不得重复触发。按需验证时核对 running.json 的 pid、版本和实际运行包。current.json 只代表下载状态。未连接 Mac 时明确说明实机结果未核实。
 
-Mac 仅需双击「体感乐园·云端试玩」并使用已登录的 GitHub 账号。应用按本机 CPU 架构封装，复用已有的 Godot 正式版运行程序。只有变更运行程序时才需重新制作 Mac 入口。使用正式包的手柄默认操作和隐藏键鼠模拟。
+Mac 仅需双击「体感乐园·云端试玩」，新版启动器匿名读取 wangliguang/wangliguang.github.io 的独立 motion-games-updates 分支。应用按本机 CPU 架构封装，复用已有的 Godot 正式版运行程序。变更运行程序或启动器时需重新制作 Mac 入口。按 README 的维护流程核对公开清单，缺少自动同步密钥时用 cloud/publish-public.sh 同步私有 playtest 已验证的两个文件。使用正式包的手柄默认操作和隐藏键鼠模拟。
 
 ### 原有 macOS 开发流程
 

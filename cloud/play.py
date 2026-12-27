@@ -10,7 +10,7 @@ import sys
 import tempfile
 import re
 
-REPO = 'https://github.com/wangliguang/motion-games.git'
+REPO = 'https://github.com/wangliguang/wangliguang.github.io.git'
 CACHE = Path.home() / 'Library/Caches/cn.wangliguang.motiongames.preview'
 RUNTIME = Path(__file__).resolve().parents[1] / 'Resources' / 'runtime'
 PLAYER = CACHE / '体感乐园'
@@ -18,8 +18,9 @@ PLAYER = CACHE / '体感乐园'
 
 def git(folder, *args):
     return subprocess.check_output(
-        ['/usr/bin/git', *args], cwd=folder,
-        env=dict(os.environ, GIT_TERMINAL_PROMPT='0'), timeout=35)
+        ['/usr/bin/git', '-c', 'credential.helper=', *args], cwd=folder,
+        env=dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_ASKPASS='/usr/bin/false',
+                 GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null'), timeout=90)
 
 
 def cached():
@@ -36,7 +37,7 @@ def cached():
 
 
 def update(old):
-    ref = 'refs/heads/playtest'
+    ref = 'refs/heads/motion-games-updates'
     rev = git(CACHE, 'ls-remote', '--exit-code', REPO, ref).split()[0].decode()
     if not re.fullmatch('[a-f0-9]{40}', rev):
         raise ValueError('无效版本')
@@ -79,7 +80,7 @@ def main():
         print('更新失败', type(error).__name__, file=sys.stderr, flush=True)
         if '--check' in sys.argv or '--smoke' in sys.argv:
             return 1
-        message = '无法更新，请检查网络和 GitHub 私有仓库登录。'
+        message = '无法更新，请检查网络连接。'
         message += ('本次使用已验证的缓存版本 ' + version) if old else '本机暂无已验证的版本。'
         subprocess.run(['/usr/bin/osascript', '-e', 'display alert "体感乐园" message "' + message + '"'])
         if not old:

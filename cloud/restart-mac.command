@@ -14,7 +14,7 @@ import time
 
 APP_ID = 'cn.wangliguang.motiongames.preview'
 CACHE = Path.home() / 'Library/Caches' / APP_ID
-REPO = 'https://github.com/wangliguang/motion-games.git'
+REPO = 'https://github.com/wangliguang/wangliguang.github.io.git'
 
 # 入口通过 exec 启动缓存中的运行程序。按完整路径或应用标识与包路径识别实例。
 APPKIT = r"""
@@ -62,12 +62,20 @@ def locate():
 
 
 def versions():
-    lines = subprocess.check_output(
-        ['/usr/bin/git', 'ls-remote', REPO, 'refs/heads/main', 'refs/heads/playtest'],
-        env=dict(os.environ, GIT_TERMINAL_PROMPT='0'), text=True, timeout=35)
-    refs = {ref: sha for sha, ref in (line.split() for line in lines.splitlines())
-            if re.fullmatch('[0-9a-f]{40}', sha)}
-    return refs['refs/heads/main'], refs['refs/heads/playtest']
+    line = subprocess.check_output(
+        ['/usr/bin/git', '-c', 'credential.helper=', 'ls-remote', '--exit-code',
+         REPO, 'refs/heads/motion-games-updates'],
+        env=dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1',
+                 GIT_CONFIG_GLOBAL='/dev/null'), text=True, timeout=35)
+    release = line.split()[0]
+    if not re.fullmatch('[0-9a-f]{40}', release):
+        raise ValueError('无效发布版本')
+    url = f'https://raw.githubusercontent.com/wangliguang/wangliguang.github.io/{release}/version.json'
+    source = json.loads(subprocess.check_output(
+        ['/usr/bin/curl', '-qfsS', url], timeout=35))['commit']
+    if not re.fullmatch('[0-9a-f]{40}', source):
+        raise ValueError('无效源码版本')
+    return source, release
 
 
 def verified(source, release, running=False):
@@ -106,7 +114,7 @@ def restart(app, source, release):
 def restart_once(app, expected=None):
     source, release = versions()
     if expected and source != expected:
-        raise RuntimeError('远端 main 与指定提交不一致，保留现有试玩。')
+        raise RuntimeError('公开更新包 与指定提交不一致，保留现有试玩。')
     # 用现有启动器下载并校验，成功之前不关闭旧窗口。
     subprocess.run([str(app / 'Contents/MacOS/launch'), '--check'],
                    check=True, timeout=180)
