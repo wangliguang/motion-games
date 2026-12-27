@@ -47,6 +47,12 @@ func _run() -> void:
 	_tap(KEY_D)
 	_check(game._score == 0, "one attempt per wave")
 	game._physics_process(1.65)
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(600, 540)
+	root.push_input(motion, true)
+	motion.position = Vector2(760, 540)
+	root.push_input(motion, true)
+	_check(game._score == 0, "mouse movement cannot spend a surf attempt")
 	_click(Vector2(760, 540))
 	_check(game._score == 16 and game.current_streak() == 1, "mouse normal hit")
 	game._physics_process(2.45)
@@ -105,18 +111,20 @@ func _run() -> void:
 	_tap(KEY_R)
 	var point := Vector2(960, 540)
 	game._fruits.append(game._make_fruit(point, Vector2.ZERO, 1, false, ""))
-	var motion := InputEventMouseMotion.new()
-	motion.position = point
+	var left := point - Vector2(160, 0)
+	var right := point + Vector2(160, 0)
+	motion.position = left
 	root.push_input(motion, true)
-	_check(game._score == 0, "hover leaves fruit alone")
-	var drag := InputEventMouseButton.new()
-	drag.button_index = MOUSE_BUTTON_LEFT
-	drag.position = point - Vector2(120, 0)
-	drag.pressed = true
-	root.push_input(drag, true)
-	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	_check(game._trail.is_empty(), "first sample only sets the blade position")
+	motion.position = right
 	root.push_input(motion, true)
-	_check(game._score == 1, "drag slices fruit")
+	_check(game._score == 1, "mouse movement slices without pressing")
+	game.start_run(FruitSlicer.Mode.ZEN)
+	game._fruits.append(game._make_fruit(point, Vector2.ZERO, 1, false, ""))
+	_click(right)
+	motion.position = left
+	root.push_input(motion, true)
+	_check(game._score == 1, "free slicing continues after releasing the mouse")
 	main.free()
 	await process_frame
 	await create_timer(0.5).timeout

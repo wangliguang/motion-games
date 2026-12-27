@@ -1,4 +1,4 @@
-## 鼠标按住拖切，自由移动不出刀。追浪每次按下只送出一次挥刀。
+## 冒险和畅切时移动鼠标即可出刀。追浪每次按下只送出一次挥刀。
 class_name VirtualInputProvider
 extends MotionInputProvider
 
@@ -28,15 +28,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not enabled or paused:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_has_mouse_pos = event.pressed and not surf
+		_has_mouse_pos = not surf
 		_last_mouse_pos = event.position
 		_controls.keyboard_aiming = false
 		if surf and event.pressed:
 			simulate_swipe(Vector2.RIGHT, 0.9)
 		return
-	if event is InputEventMouseMotion and _has_mouse_pos:
-		if not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			reset_tracking()
+	if event is InputEventMouseMotion and not surf:
+		_controls.keyboard_aiming = false
+		if not _has_mouse_pos:
+			_last_mouse_pos = event.position
+			_has_mouse_pos = true
 		elif event.position.distance_to(_last_mouse_pos) >= 3.0:
 			slash_detected.emit(_last_mouse_pos, event.position, 0.85)
 			_last_mouse_pos = event.position
