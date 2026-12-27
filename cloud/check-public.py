@@ -1,15 +1,9 @@
 """发布前核对 Godot 4.8 PCK 文件目录，未知类型须先审查。"""
-import hashlib
-import json
 from pathlib import Path
 import struct
 import sys
 
-folder = Path(sys.argv[1])
-info = json.loads((folder / 'version.json').read_bytes())
-pack = (folder / 'motion.pck').read_bytes()
-if info != dict(commit=sys.argv[2], sha256=hashlib.sha256(pack).hexdigest()):
-    sys.exit('版本或校验值不匹配')
+pack = Path(sys.argv[1]).read_bytes()
 if struct.unpack_from('<4sIII', pack) != (b'GDPC', 4, 4, 8):
     sys.exit('未知 PCK 格式')
 offset = struct.unpack_from('<Q', pack, 32)[0]

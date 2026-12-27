@@ -10,7 +10,7 @@ import sys
 import tempfile
 import re
 
-REPO = 'https://github.com/wangliguang/wangliguang.github.io.git'
+REPO = 'https://github.com/wangliguang/motion-games.git'
 CACHE = Path.home() / 'Library/Caches/cn.wangliguang.motiongames.preview'
 RUNTIME = Path(__file__).resolve().parents[1] / 'Resources' / 'runtime'
 PLAYER = CACHE / '体感乐园'
@@ -37,7 +37,7 @@ def cached():
 
 
 def update(old):
-    ref = 'refs/heads/motion-games-updates'
+    ref = 'refs/heads/playtest'
     rev = git(CACHE, 'ls-remote', '--exit-code', REPO, ref).split()[0].decode()
     if not re.fullmatch('[a-f0-9]{40}', rev):
         raise ValueError('无效版本')

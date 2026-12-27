@@ -14,7 +14,7 @@ import time
 
 APP_ID = 'cn.wangliguang.motiongames.preview'
 CACHE = Path.home() / 'Library/Caches' / APP_ID
-REPO = 'https://github.com/wangliguang/wangliguang.github.io.git'
+REPO = 'https://github.com/wangliguang/motion-games.git'
 
 # 入口通过 exec 启动缓存中的运行程序。按完整路径或应用标识与包路径识别实例。
 APPKIT = r"""
@@ -64,13 +64,13 @@ def locate():
 def versions():
     line = subprocess.check_output(
         ['/usr/bin/git', '-c', 'credential.helper=', 'ls-remote', '--exit-code',
-         REPO, 'refs/heads/motion-games-updates'],
+         REPO, 'refs/heads/playtest'],
         env=dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1',
                  GIT_CONFIG_GLOBAL='/dev/null'), text=True, timeout=35)
     release = line.split()[0]
     if not re.fullmatch('[0-9a-f]{40}', release):
         raise ValueError('无效发布版本')
-    url = f'https://raw.githubusercontent.com/wangliguang/wangliguang.github.io/{release}/version.json'
+    url = f'https://raw.githubusercontent.com/wangliguang/motion-games/{release}/version.json'
     source = json.loads(subprocess.check_output(
         ['/usr/bin/curl', '-qfsS', url], timeout=35))['commit']
     if not re.fullmatch('[0-9a-f]{40}', source):

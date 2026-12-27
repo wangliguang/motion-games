@@ -1,6 +1,6 @@
 # 体感乐园
 
-Mac 双击「体感乐园·云端试玩」，直接全屏进入游戏列表。应用从[独立公开分支](https://github.com/wangliguang/wangliguang.github.io/tree/motion-games-updates)检查更新，下载后验证 SHA-256。没有更新时直接使用已验证的缓存，联网失败时会提示缓存版本。首次下载和后续更新均无需登录 GitHub。旧的私有版需先更换一次启动器，请只保留一个同名应用。入口自带对应架构的游戏运行程序，使用本机 Git 和 Python 3，无需 Godot 编辑器、导出模板或游戏源码。
+Mac 双击「体感乐园·云端试玩」，直接全屏进入游戏列表。应用从[本仓库的 playtest 分支](https://github.com/wangliguang/motion-games/tree/playtest)检查更新，下载后验证 SHA-256。没有更新时直接使用已验证的缓存，联网失败时会提示缓存版本。首次下载和后续更新均无需登录 GitHub。使用网站仓库更新的旧版需先更换一次启动器，请只保留一个同名应用。入口自带对应架构的游戏运行程序，使用本机 Git 和 Python 3，无需 Godot 编辑器、导出模板或游戏源码。
 
 在系统蓝牙设置中连接 Joy-Con，左右拨动摇杆切换游戏。选中另一张卡片时会响一声，按 A 或 ＋ / − 进入。游戏首页按 B 返回大厅。
 
@@ -48,12 +48,10 @@ Mac 双击「体感乐园·云端试玩」，直接全屏进入游戏列表。�
 - 只有新版下载并校验通过后，才会重启并全屏回到游戏列表。更新重启会结束当前对局，默认恢复手柄操作。按 **⌘ + Shift + K** 再按 **A** 或回车可重新启用键鼠模拟。
 - 检查或校验失败会保留游戏并提示重试。按住快捷键或在检查中重复按下不会启动多个窗口。
 
-旧启动器内置私有地址，单独更新游戏包无法切换下载地址。若以前单独启动了自动检查工具，在旧工具的终端里按 **Control + C** 停止它。
+旧启动器内置更新地址，单独更新游戏包无法切换下载地址。若以前单独启动了自动检查工具，在旧工具的终端里按 **Control + C** 停止它。
 
-### 维护公开更新
+### 维护更新
 
-源码留在私有仓库。私有 playtest 构建通过后，公开仓库的独立分支 motion-games-updates 只接收 motion.pck 和 version.json，网站 master 不变。导出的脚本是可被分析的编译资源，游戏包中不得存放密钥。
+推送到 main 后，GitHub Actions 执行测试、导出、资源检查和试启动，再用内置令牌把 motion.pck 和 version.json 发布到同仓库 playtest。无需跨仓库密钥。检查 [版本清单](https://github.com/wangliguang/motion-games/blob/playtest/version.json) 中的 commit 与 main 一致。running.json 的 id 对应 playtest 提交，version 对应源码提交前八位。
 
-- 自动同步需要在私有仓库的 Actions secrets 中配置 PUBLIC_UPDATE_TOKEN。使用仅授权 wangliguang.github.io 的细粒度令牌，Contents 权限设为 Read and write。不要放进启动器或提交到仓库。
-- 未配置时，维护者在 Actions 成功后用有两边访问权限的 Git 执行 `bash cloud/publish-public.sh "$(git rev-parse HEAD)"`。它只同步远端已验证的包，拒绝版本不符或包含未知文件类型的包。
-- 核对[公开清单](https://github.com/wangliguang/wangliguang.github.io/blob/motion-games-updates/version.json)与私有 playtest 清单完全一致。新版 running.json 的 id 对应公开分支提交，version 仍对应源码提交前八位。
+仓库公开后，提交历史、框架快照、游戏包和构建日志均可被查看。请使用 GitHub 隐私邮箱，不要提交凭据或个人资料。

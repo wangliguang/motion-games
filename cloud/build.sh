@@ -9,6 +9,6 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 "$GODOT" --headless --export-pack "macOS Universal" "$out/motion.pck" 2>&1 | tee "$out/export.log"
 if grep -q 'ERROR:' "$out/export.log"; then exit 1; fi
-test -s "$out/motion.pck"
+python3 cloud/check-public.py "$out/motion.pck"
 "$GODOT" --headless --main-pack "$out/motion.pck" --quit-after 5 2>&1 | tee "$out/start.log"
 if grep -q 'ERROR:' "$out/start.log"; then exit 1; fi

@@ -21,7 +21,7 @@ def exercise(folder):
         return subprocess.check_output(['git', *args], cwd=remote, text=True).strip()
 
     remote.mkdir()
-    git('init', '-q', '-b', 'motion-games-updates')
+    git('init', '-q', '-b', 'playtest')
     data = b'GDPC-new'
     (remote / 'motion.pck').write_bytes(data)
     (remote / 'version.json').write_text(json.dumps(
