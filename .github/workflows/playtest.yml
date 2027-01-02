@@ -1,4 +1,4 @@
-name: 体感乐园 · Mac 验证包
+name: 广仔游戏屋 · Mac 验证包
 on:
   push:
     branches: [main]

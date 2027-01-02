@@ -1,10 +1,10 @@
 # 统一游戏大厅与公共框架
 
-[体感乐园](motion-games.md)共用一份框架子模块。独立项目只在已使用或用户要求接入 motion-game-core 时执行对应流程，保留原有入口、目录、平台和打包方式。直接维护框架时跳到下节第 5 项。
+[广仔游戏屋](motion-games.md)共用一份框架子模块。独立项目只在已使用或用户要求接入 motion-game-core 时执行对应流程，保留原有入口、目录、平台和打包方式。直接维护框架时跳到下节第 5 项。
 
 ## 核对上游与实际依赖
 
-[wangliguang/motion-game-core](https://github.com/wangliguang/motion-game-core) 当前公开。发布前重新核对可见性。体感乐园用 Git 子模块锁定运行时，[开发规范另行核验](sync.md#使用前核对版本)。不要把凭据写入仓库、日志或 URL。
+[wangliguang/motion-game-core](https://github.com/wangliguang/motion-game-core) 当前公开。发布前重新核对可见性。广仔游戏屋用 Git 子模块锁定运行时，[开发规范另行核验](sync.md#使用前核对版本)。不要把凭据写入仓库、日志或 URL。
 
 1. 每批代码、测试或工具改动前，检查游戏及子模块的分支、工作区、暂存区、未跟踪文件、未推送提交、.gitmodules 和实际 origin。记录游戏 HEAD 中的指针、子模块 HEAD、上游 main。不得丢弃用户修改。存在本地分叉、未提交内容或指针不符时，先在隔离副本核实。
 2. 首次引入且路径空闲时使用 `git submodule add https://github.com/wangliguang/motion-game-core.git addons/motion_game_core`，核实并锁定目标提交。已有登记时核对来源后按需运行 `git submodule update --init -- addons/motion_game_core`。有 .snapshot 标记的目录只用于复现，保留原目录，在干净副本初始化子模块。
@@ -41,9 +41,9 @@ git -C "$core" diff --name-status "$pin" "$target" --
 
 - 确需升级时，在已核验的干净子模块运行 `git -C "$core" checkout --detach "$target"` 并核对 HEAD。先比较旧指针与目标提交，读新版 README、VERSION、运行时代码和示例。对照游戏调用点更新信号、参数、动作映射、资源路径、场景引用、配置和测试。框架接口和行为以最新版为准，保留游戏业务意图和用户独有改动。不能通过降级、整文件覆盖、禁用测试或修改子模块内部旧接口来逃避迁移。
 - 普通冲突自行处理，无需确认。先验证升级后的原有玩法，再完成本次需求。遇到无法保留双方重要数据、缺少必要权限或实在无法判断玩法取舍时，先完成可独立处理的部分，再集中说明阻塞点、已尝试方案和需要用户选择的最小问题。
-- 首次接入提交 .gitmodules。指针变更时按宿主约定记录实际版本和验证方式，配套提交兼容迁移和项目要求的快照。体感乐园还应更新游戏 AGENTS.md。检查 `git diff --cached --submodule`，确保只包含预期改动。回归大厅和所有受影响游戏。
+- 首次接入提交 .gitmodules。指针变更时按宿主约定记录实际版本和验证方式，配套提交兼容迁移和项目要求的快照。广仔游戏屋还应更新游戏 AGENTS.md。检查 `git diff --cached --submodule`，确保只包含预期改动。回归大厅和所有受影响游戏。
 
-### 体感乐园快照核对
+### 广仔游戏屋快照核对
 
 motion-games 的 CI 默认从 .github/motion-core.tar.gz 还原锁定的框架依赖。仅在指针变化时从已验证子模块生成临时文件。先检查现有快照没有用户改动，按项目当前 cloud/setup.sh 和 AGENTS.md 核对归档范围。
 

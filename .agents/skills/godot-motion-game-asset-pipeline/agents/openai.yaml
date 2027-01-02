@@ -1,5 +1,5 @@
 interface:
-  display_name: "Godot 体感游戏开发助手"
+  display_name: "AI 游戏制作助手"
   short_description: "开发与评审体感游戏，用回放验证 Joy-Con 识别、误触和反馈节奏"
   icon_small: "./assets/icon.svg"
   icon_large: "./assets/icon.svg"

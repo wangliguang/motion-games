@@ -17,7 +17,7 @@ class RestartTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.cache = Path(self.temp.name)
-        self.app = self.cache / '体感乐园·云端试玩.app'
+        self.app = self.cache / '广仔游戏屋·云端试玩.app'
         path = Path(__file__).resolve().parents[1] / 'cloud/restart-mac.command'
         self.restart_once = runpy.run_path(str(path))['restart_once']
         self.env = self.restart_once.__globals__

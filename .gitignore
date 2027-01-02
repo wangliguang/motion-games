@@ -10,4 +10,14 @@ __pycache__/
 *.tmp
 *.swp
 **/预览/*
-!**/预览/.gdignore
+**/预览图/*
+
+# 标准导入由 cloud/resource_uids.txt 还原，自定义导入设置单独跟踪。
+*.gd.uid
+*.wav.import
+*.svg.import
+*.png.import
+!games/cloud_post/art/panda.png.import
+!games/cloud_post/art/plane.png.import
+!games/cloud_post/art/props.png.import
+!games/cloud_post/art/whale.png.import

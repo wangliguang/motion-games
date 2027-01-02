@@ -1,6 +1,6 @@
-# Godot 体感游戏开发规范
+# AI 游戏制作助手
 
-支持技能调用时使用 `$godot-motion-game-asset-pipeline`。其他 Agent 直接阅读 [SKILL.md](SKILL.md)。独立项目沿用本身的输入、目标平台和交付流程。[体感乐园](references/motion-games.md)单独约定统一大厅、键鼠模拟、双 Mac 验收和试玩发布。
+支持技能调用时使用 `$godot-motion-game-asset-pipeline`。其他 Agent 直接阅读 [SKILL.md](SKILL.md)。独立项目沿用本身的输入、目标平台和交付流程。[广仔游戏屋](references/motion-games.md)单独约定统一大厅、键鼠模拟、双 Mac 验收和试玩发布。
 
 > 使用 $godot-motion-game-asset-pipeline，做一款单人 Joy-Con 网球游戏。先研究同类游戏的挥拍和击球反馈，再实现一局用单手柄完成的原创玩法。
 

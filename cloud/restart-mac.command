@@ -54,7 +54,7 @@ def appkit(mode, bundle=''):
 def locate():
     app = Path(appkit('locate'))
     if not app.is_absolute() or not app.is_dir():
-        raise RuntimeError('请先打开一次「体感乐园·云端试玩」，再启动本工具。')
+        raise RuntimeError('请先打开一次「广仔游戏屋·云端试玩」，再启动本工具。')
     info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
     if info.get('CFBundleIdentifier') != APP_ID or info.get('CFBundleExecutable') != 'launch':
         raise RuntimeError('找不到指定的云端试玩入口。')
@@ -106,7 +106,7 @@ def restart(app, source, release):
         if pid and pid != old and verified(source, release, running=True):
             time.sleep(2)
             if int(appkit('status', app)) == pid and verified(source, release, running=True):
-                print('已启动「体感乐园·云端试玩」', source[:8], 'PID', pid, flush=True)
+                print('已启动「广仔游戏屋·云端试玩」', source[:8], 'PID', pid, flush=True)
                 return
     raise RuntimeError('未核实新进程及运行包版本，请检查试玩窗口。')
 
@@ -128,7 +128,7 @@ def main():
     parser.add_argument('--once', metavar='SHA')
     args = parser.parse_args()
     if sys.platform != 'darwin':
-        parser.error('请在安装了「体感乐园·云端试玩」的 Mac 上运行。')
+        parser.error('请在安装了「广仔游戏屋·云端试玩」的 Mac 上运行。')
     if args.once is not None and not re.fullmatch('[0-9a-f]{40}', args.once):
         parser.error('请传入完整的源码提交 SHA。')
     app = locate()

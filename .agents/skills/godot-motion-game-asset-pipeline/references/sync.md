@@ -1,6 +1,6 @@
 # 项目内使用与更新
 
-体感乐园的规范保存在 `motion-games` 仓库的 `.agents/skills/godot-motion-game-asset-pipeline/`。入口、指南、模板、用例和脚本随代码一起检出。维护这一份即可，无需绑定 ChatGPT 账号、安装个人 Skill 或修改框架仓库。
+广仔游戏屋的规范保存在 `motion-games` 仓库的 `.agents/skills/godot-motion-game-asset-pipeline/`。入口、指南、模板、用例和脚本随代码一起检出。维护这一份即可，无需绑定 ChatGPT 账号、安装个人 Skill 或修改框架仓库。
 
 ## 使用前核对版本
 

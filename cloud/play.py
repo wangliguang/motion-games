@@ -13,6 +13,7 @@ import re
 REPO = 'https://github.com/wangliguang/motion-games.git'
 CACHE = Path.home() / 'Library/Caches/cn.wangliguang.motiongames.preview'
 RUNTIME = Path(__file__).resolve().parents[1] / 'Resources' / 'runtime'
+# 缓存名与旧版启动器、游戏内更新和重启工具保持一致。
 PLAYER = CACHE / '体感乐园'
 
 
@@ -82,7 +83,7 @@ def main():
             return 1
         message = '无法更新，请检查网络连接。'
         message += ('本次使用已验证的缓存版本 ' + version) if old else '本机暂无已验证的版本。'
-        subprocess.run(['/usr/bin/osascript', '-e', 'display alert "体感乐园" message "' + message + '"'])
+        subprocess.run(['/usr/bin/osascript', '-e', 'display alert "广仔游戏屋" message "' + message + '"'])
         if not old:
             return 1
         pack = old
