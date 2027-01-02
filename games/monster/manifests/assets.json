@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "双人怪兽大作战",
-  "defaults": {"style":"明亮赛璐璐","engine":"Godot 4.8","budget":"新增美术小于 8 MiB","search":"自制并复用项目素材，无外购","fallback":"按原提示重新生成","validation":"../docs/asset-validation-report.md"},
+  "defaults": {"style":"明亮赛璐璐","engine":"Godot 4.8","budget":"新增美术小于 8 MiB","search":"自制并复用项目素材，无外购","fallback":"按原提示重新生成","validation":"../docs/design.md"},
   "assets": [
     {"id":"sky","group":"imagegen","path":"assets/sky.png","spec":"1672×941 RGB","binding":"arena.gd","use":"静态背景","check":"角色下方留空"},
     {"id":"beasts","group":"imagegen","path":"assets/beasts.png","spec":"1536×1024 RGBA","binding":"arena.gd BEAST","use":"五个关主及召唤神龙","check":"相邻怪物不串图"},

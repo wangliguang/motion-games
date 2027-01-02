@@ -6,7 +6,7 @@
   "binding": "scripts/audio/SoundBank.gd",
   "visual_defaults": {"style":"海岛赛璐璐","variants":"静帧，运行时变换和粒子","dependencies":"Godot 4.8","budget":"本次新增小于 8 MiB","search":"自制，通过后停止外搜","fallback":"保留原工程资源，按需重做"},
   "budget": "沿用现有工具，无采购",
-  "status": "已接入，验证结果见 docs/asset-validation-report.md",
+  "status": "已接入，回归测试见 tests/test_*.gd",
   "assets": [
     {"asset_id":"joycon_pair","group":"vector","path":"assets/textures/joycon_pair.svg","use":"体感页三步引导中的手柄图标","spec":"768×848 SVG，单个外壳宽高比 35.9∶102","binding":"scripts/ui/GameHud.gd","check":"整图等比缩放，左右摇杆、按键和侧轨位置可区分"},
     {"asset_id": "bomb", "group": "synth", "use": "触雷", "seconds": 1.05, "sample_rate": 44100},

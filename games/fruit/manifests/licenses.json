@@ -24,7 +24,7 @@
         "impact"
       ],
       "creator": "JoyFruit",
-      "source": "tools/build_audio_arcade.py",
+      "source": "27cb2e8:games/fruit/tools/build_audio_arcade.py",
       "license": "项目内自制",
       "processing": "程序合成。切开声底层来自项目版本 09b73fd"
     },
@@ -47,7 +47,7 @@
       ],
       "creator": "Sound",
       "date": "2026-12-26",
-      "source": "本地工作区本次生成，提示见 docs/art-direction.md 和 docs/asset-plan.md",
+      "source": "本项目生成，摘要见 DESIGN_SYSTEM.md，原始记录见提交 27cb2e8 的 games/fruit/docs/",
       "license": "unknown",
       "plan": "unknown",
       "commercial_use": "unknown",
@@ -61,7 +61,7 @@
       ],
       "creator": "imagegen",
       "date": "2026-12-26",
-      "source": "本地工作区本次生成，提示见 docs/art-direction.md 和 docs/asset-plan.md",
+      "source": "本项目生成，摘要见 DESIGN_SYSTEM.md，原始记录见提交 27cb2e8 的 games/fruit/docs/",
       "license": "unknown",
       "plan": "unknown",
       "commercial_use": "unknown",
@@ -90,7 +90,7 @@
       "creator": "JoyFruit",
       "license": "项目内自制",
       "source": "assets/textures/joyfruit.svg、assets/textures/joycon_pair.svg",
-      "evidence": "项目手绘矢量图，手柄尺寸和按键位置参照任天堂官方说明，见 docs/asset-plan.md"
+      "evidence": "项目手绘矢量图，手柄尺寸和按键位置参照任天堂官方说明，见 DESIGN_SYSTEM.md"
     }
   ]
 }

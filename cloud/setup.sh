@@ -32,4 +32,5 @@ if [[ -z "${GODOT:-}" || "${GODOT:-}" == "$HOME/.local/bin/godot-4.8" ]]; then
   fi
 fi
 [[ $("$GODOT" --version) == 4.8.stable.official.6b1d9928d* ]] || { echo "需要 Godot 4.8 stable" >&2; exit 1; }
+python3 cloud/prepare_imports.py
 "$GODOT" --headless --import

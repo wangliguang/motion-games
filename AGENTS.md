@@ -9,17 +9,19 @@
 ## 场景和操作
 
 - 左右拨动摇杆选游戏，选中卡片发生变化时播放一次切换音效。A 或 ＋ / − 进入，游戏首页 B 回大厅。竖握单左手柄时用方向右、左、上、下对应 A、B、X、Y。
-- 海风跳绳使用左右两只独立 Joy-Con。连接后静置约一秒，右手 A 确认，再按 A 开始。双腕动作相隔不超过 200 毫秒，配对后用 80 毫秒过滤回摆。动画随双腕方向变化推进，回放时检查转绳、起跳与落地次数。空格或单击每次模拟一圈，连续点按按实际节奏计数，屏蔽长按重复。X 记录，Y 设置，L 连接指引，R 重校，＋ / − 暂停，暂停时 B 结束本组。旧竞技场景仅留作开发存档，不进入发布包。
+- 海风跳绳使用左右两只独立 Joy-Con。连接后静置约一秒，右手 A 确认，再按 A 开始。双腕动作相隔不超过 200 毫秒，配对后用 80 毫秒过滤回摆。动画随双腕方向变化推进，回放时检查转绳、起跳与落地次数。空格或单击每次模拟一圈，连续点按按实际节奏计数，屏蔽长按重复。X 记录，Y 设置，L 连接指引，R 重校，＋ / − 暂停，暂停时 B 结束本组。旧竞技场景和专用回归仅保留在 Git 历史中。
 - JoyFruit 使用一只手柄。A 追浪、L 或 R 冒险、X 畅切。Y 玩法，按下摇杆查看连接帮助，＋ / − 设置，摇杆上下选择，A 切换。局内 ＋ / − 暂停，Y 回中。暂停或结算时 A 继续或重试，B 回首页。
 - 七号云朵邮局使用一只手柄，无需陀螺仪。左右跑或换抱枕，上下飞，A 互动，X 重听，＋ / − 暂停，暂停后 B 保存回邮局。首页 X 家长回信，通关后 Y 重玩，＋ / − 设置。游戏与控制偏好分别保存至 cloud_post.cfg 和 cloud_post_controls.cfg。图形回归用 `"$GODOT" --script tests/cloud_post_test.gd --quit-after 600 -- capture`，截图保存在 /tmp/post-*.png。
 - 双人怪兽大作战使用独立左右手柄，一人一只，静置后右手柄 A 确认。首页 A 开始，Y 手册，按摇杆连接帮助，R 重校，＋ / − 设置。局内轻挥攻击，L / R 或从平放竖起举盾。300 毫秒内两侧挥击合击，三次合击召唤神龙。伙伴倒下挥三次救援。模拟 F / J 挥、G / H 扫、V 下挥、D / K 蓄力、空格合击。＋ / − 暂停，暂停或结算时 A 继续、重试或下一关，B 回首页。
-- 第一次正常启动从同一 Godot 存档父目录导入海风跳绳的 daily.cfg、JoyFruit 的 joyfruit_best.cfg 和 joyfruit_settings.cfg。已有目标文件优先。旧项目历史保留在 legacy/rope 和 legacy/fruit 两个本地 Git 标签中。games 下的旧报告、预览和复盘用于查阅迁移前的版本。
+- 第一次正常启动从同一 Godot 存档父目录导入海风跳绳的 daily.cfg、JoyFruit 的 joyfruit_best.cfg 和 joyfruit_settings.cfg。已有目标文件优先。旧项目历史保留在 legacy/rope 和 legacy/fruit 两个本地 Git 标签中。旧竞技版、预览脚本与迁移报告可从提交 `27cb2e8` 查阅。
 
 ## 运行与验证
 
 ### Codex Cloud
 
 日常开发、调试和回归使用 Codex Cloud 的 motion-games 环境，项目目录为 /workspace/motion-games。仓库 wangliguang/motion-games 的 main 保存源码，playtest 仅保存 Mac 试玩包和版本校验信息。进入环境后执行 `export GODOT="$HOME/.local/bin/godot-4.8"` 并核对 `"$GODOT" --version`。首次检出或资源有变动时执行 `bash cloud/setup.sh`。安装阶段需要访问 Godot 官方 GitHub Releases 下载经过校验的 4.8 引擎。已安装时直接复用。
+
+首次用编辑器打开项目前，运行 `bash cloud/setup.sh` 或在 Mac 上按下方流程准备资源。普通脚本、贴图和 WAV 的 UID 集中在 `cloud/resource_uids.txt`。新增或重命名时同步更新清单，保留原 UID。自定义导入参数的资源单独提交完整的 `.import`，从清单移除对应行并在 `.gitignore` 中设置例外。
 
 开发前优先初始化私有子模块并核对上游。仅复现或构建锁定版本时，若没有跨仓库权限，setup.sh 会在空目录展开 .github/motion-core.tar.gz 并校验提交号。展开的快照不用于修改框架。更新框架时，从已核验的子模块执行 `git -C addons/motion_game_core archive --format=tar HEAD runtime tools VERSION README.md | gzip -n > .github/motion-core.tar.gz`，连同子模块指针一起提交。
 
@@ -37,6 +39,7 @@ Godot 4.8.stable 6b1d9928d，GL Compatibility。公共框架 motion-game-core 0.
 git submodule update --init -- addons/motion_game_core
 export GODOT="$HOME/Applications/Godot-arch/$(uname -m)/Godot.app/Contents/MacOS/Godot"
 python3 addons/motion_game_core/tools/demo.py --test
+python3 cloud/prepare_imports.py
 "$GODOT" --headless --import
 ./tests/run.sh
 "$GODOT" --script tests/lobby_test.gd --quit-after 600 -- capture

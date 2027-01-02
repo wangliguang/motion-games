@@ -7,7 +7,7 @@
     "budget": "新资源小于 26 MiB",
     "search": "自制，复用项目音效",
     "fallback": "按美术规范重新生成同规格切片",
-    "validation": "../docs/asset-validation-report.md"
+    "validation": "../DESIGN.md"
   },
   "assets": [
     {"id": "cover", "group": "art", "path": "art/cover.png", "spec": "1672×941 PNG", "binding": "view.gd", "use": "大厅封面与标题画面"},
