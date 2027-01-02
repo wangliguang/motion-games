@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "project": "体感网球示例",
+  "assets": [
+    {
+      "asset_id": "environment_arena_001",
+      "name": "主场馆",
+      "category": "environment",
+      "subcategory": "3d_scene",
+      "required": true,
+      "use": [
+        "main_gameplay_scene"
+      ],
+      "style_tags": [
+        "明亮手绘",
+        "柔和阴影"
+      ],
+      "target_format": [
+        "glb"
+      ],
+      "source": {
+        "kind": "third_party",
+        "creator": null,
+        "source_url": null,
+        "retrieved_at": null,
+        "original_filename": null
+      },
+      "license": {
+        "identifier": "unknown",
+        "version": null,
+        "commercial_use": "unknown",
+        "attribution_required": "unknown",
+        "attribution_text": null,
+        "license_url": null,
+        "verified_at": null,
+        "evidence": null
+      },
+      "processing": {
+        "original_path": null,
+        "processed_paths": [],
+        "modifications": []
+      },
+      "status": "planned",
+      "validation": {
+        "file_integrity": "not_run",
+        "visual_review": "not_run",
+        "godot_import": "not_run",
+        "runtime_test": "not_run"
+      },
+      "notes": [
+        "用于比赛主场景，保留球体轮廓的对比度。",
+        "计划阶段，授权尚未确认，未执行导入或运行测试。"
+      ]
+    }
+  ]
+}
