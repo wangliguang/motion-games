@@ -1,5 +1,5 @@
 ## Shared drawing primitives for JoyFruit's unified Design System
-## (3D Cartoon Casual Game UI + light Arcade UI). See DESIGN_SYSTEM.md.
+## (3D Cartoon Casual Game UI + light Arcade UI).
 ## Every screen draws through this module: palette, rounded gradient cards,
 ## glossy gold buttons, number badges, chevrons and bold outlined typography.
 class_name ArcadeTheme
@@ -26,7 +26,7 @@ const SHADOW: Color = Color(0.020, 0.020, 0.090, 0.55)
 
 const RADIUS_CARD: float = 22.0
 const RADIUS_BUTTON: float = 34.0
-## Uniform internal padding for every button / pill / chip (see DESIGN_SYSTEM.md).
+## Uniform internal padding for every button / pill / chip.
 const BUTTON_PAD_X: float = 24.0
 const BUTTON_PAD_Y: float = 16.0
 

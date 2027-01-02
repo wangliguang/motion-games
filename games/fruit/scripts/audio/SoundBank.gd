@@ -1,7 +1,7 @@
 ## Offline arcade sound bank: layered stereo SFX + punchy Chinese cheer voices.
 ## Combo-sensitive pitch/voice variants, voice ducking and master bus limiting
 ## give rapid slicing a satisfying "arcade" punch without clipping.
-## See LICENSES.md for asset credits.
+## See the project README.md for credits.
 class_name SoundBank
 extends Node
 
