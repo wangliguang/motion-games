@@ -4,7 +4,7 @@
 
 开发、评审或维护本项目时，先读[项目里的体感游戏 Skill](.agents/skills/godot-motion-game-asset-pipeline/SKILL.md)，再按任务读取它引用的指南。所有 Agent 共用当前检出的文件。即使工具没有技能菜单，也可以直接读取 Markdown。若个人目录或框架子模块有同名版本，以项目根目录下的版本为准。
 
-仅维护 Skill 时，按[项目内更新流程](.agents/skills/godot-motion-game-asset-pipeline/references/sync.md)检查文件和用例即可。无需登录 ChatGPT、更新个人副本、初始化框架或运行游戏发布流程。下文的引擎、构建和试玩步骤适用于游戏开发与交付。
+仅维护 Skill 时，按[项目内更新流程](.agents/skills/godot-motion-game-asset-pipeline/references/sync.md)检查文件和用例即可。无需登录 ChatGPT、更新个人副本、初始化框架或运行游戏发布流程。只改 Skill 和入口文档的推送由[试玩工作流](.github/workflows/playtest.yml)按路径跳过。混合推送照常构建。下文的引擎、构建和试玩步骤适用于游戏开发与交付。
 
 ## 游戏工程
 
@@ -31,7 +31,7 @@
 
 开发游戏前优先初始化框架子模块并核对上游。仅复现或构建锁定版本时，若无法读取子模块，setup.sh 会在空目录展开 .github/motion-core.tar.gz 并校验提交号。展开的快照不用于修改框架。更新框架时，从已核验的子模块执行 `git -C addons/motion_game_core archive --format=tar HEAD runtime tools VERSION README.md | gzip -n > .github/motion-core.tar.gz`，连同子模块指针一起提交。
 
-云端完整测试用 `bash cloud/build.sh "$(mktemp -d /workspace/scratch/motion.XXXXXX)"`。调试使用 `"$GODOT" --path . -- --playtest`，无图形界面时使用 `bash tests/run.sh`。交付时将已验证的变更合入 main。GitHub Actions 自动运行测试、导出并试启动，通过后更新 playtest。检查工作流结果以及 playtest 分支 version.json 的 commit 是否与 main 一致。失败时保留上次可玩版本，可从 Actions 手动重跑 main。不要从开发机直接上传试玩包。禁止把个人凭据写入仓库。
+云端完整测试用 `bash cloud/build.sh "$(mktemp -d /workspace/scratch/motion.XXXXXX)"`。调试使用 `"$GODOT" --path . -- --playtest`，无图形界面时使用 `bash tests/run.sh`。交付时将已验证的变更合入 main。GitHub Actions 自动运行测试、导出并试启动，通过后更新 playtest。核对工作流结果和 playtest 分支 version.json 的 commit 是否与本次发布的源码提交一致。后续仅更新规范时，两分支的源码版本可以不同。失败时保留上次可玩版本，可从 Actions 手动重跑 main。不要从开发机直接上传试玩包。禁止把个人凭据写入仓库。
 
 游戏发布提交后，按[技能中的手动更新流程](.agents/skills/godot-motion-game-asset-pipeline/references/version-management.md#体感乐园发布与手动重启)核对发布版本。由用户决定重启时机。保留启动检查，运行期间不轮询更新，发布后不自动重启。仅 Mac 云端试玩在按下 Command + R 时通过 `hub/preview_update.gd` 调用入口的 `--check`，校验后与启动时的实际运行版本比较，只有新版才重启。版本相同则提示已是最新版并保留对局。此组合键独立于键鼠模拟开关，优先于游戏 R 操作，长按和检查期间再次按下不得重复触发。按需验证时核对 running.json 的 pid、版本和实际运行包。current.json 只代表下载状态。未连接 Mac 时明确说明实机结果未核实。
 

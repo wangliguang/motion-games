@@ -45,7 +45,7 @@ Mac 双击「体感乐园·云端试玩」，直接全屏进入游戏列表。�
 
 回车确认，Esc 暂停或返回，Tab 直接回大厅。F11 切换全屏，Mac 也可按 Control + Command + F。再次打开说明，按退格键退出模拟。模拟成绩和设置不会写入正式存档。重新启动后需再次启用模拟。
 
-日常开发、模拟和回归测试在 Codex Cloud 的 `motion-games` 环境完成，见[工程说明](AGENTS.md)。更新 `main` 后，[GitHub Actions](https://github.com/wangliguang/motion-games/actions/workflows/playtest.yml) 自动测试并发布。可在[版本记录](https://github.com/wangliguang/motion-games/blob/playtest/version.json)核对已发布的源码提交。
+日常开发、模拟和回归测试在 Codex Cloud 的 `motion-games` 环境完成，见[工程说明](AGENTS.md)。游戏变更合入 `main` 后，[GitHub Actions](https://github.com/wangliguang/motion-games/actions/workflows/playtest.yml) 自动测试并发布。可在[版本记录](https://github.com/wangliguang/motion-games/blob/playtest/version.json)核对已发布的源码提交。
 
 旧项目存档会在首次正常启动时自动复制，已存在的新进度不会被覆盖。
 
@@ -70,6 +70,8 @@ Skill 随本仓库更新。使用 `git pull --ff-only` 获取当前跟踪分支�
 
 ### 维护更新
 
-推送到 main 后，GitHub Actions 执行测试、导出、资源检查和试启动，再用内置令牌把 motion.pck 和 version.json 发布到同仓库 playtest。无需跨仓库密钥。检查 [版本清单](https://github.com/wangliguang/motion-games/blob/playtest/version.json) 中的 commit 与 main 一致。running.json 的 id 对应 playtest 提交，version 对应源码提交前八位。
+仅更新项目 Skill、Agent 入口或根目录 README.md 时，`main` 会前进，`playtest` 保留上次发布的版本。具体路径见[试玩工作流](.github/workflows/playtest.yml)。
+
+推送还包含其他文件时，GitHub Actions 照常执行测试、导出、资源检查和试启动，成功后将 motion.pck 和 version.json 发布到同仓库 playtest。仍可在 Actions 手动运行 main。检查[版本清单](https://github.com/wangliguang/motion-games/blob/playtest/version.json) 中的 commit 是否对应本次成功发布的源码提交。running.json 的 id 对应 playtest 提交，version 对应源码提交前八位。
 
 仓库公开后，提交历史、框架快照、游戏包和构建日志均可被查看。请使用 GitHub 隐私邮箱，不要提交凭据或个人资料。

@@ -2,6 +2,14 @@ name: 体感乐园 · Mac 验证包
 on:
   push:
     branches: [main]
+    # 仅更新项目技能和入口文档时保留现有试玩包。混合推送照常构建。
+    paths-ignore:
+      - '.agents/skills/**'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+      - '.github/copilot-instructions.md'
+      - 'README.md'
   workflow_dispatch:
 permissions: {}
 concurrency:

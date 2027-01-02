@@ -26,5 +26,7 @@
   {"id":"sync-only","prompt":"我已经把跳绳设成 SYNC，为什么两手轻抖一下就计数？只分析。","route":"配置评审","must":["检查节点添加前的 continuous_rotation 设置","区分 swing 配对和单手转圈","对照半圈和首次确认时间"],"avoid":["认为 SYNC 自动检测整圈","改动游戏"],"reference":"references/motion-recognition.md"},
   {"id":"replay","prompt":"在已核验的公共框架上验证双腕转满一圈的样例，无设备。","route":"自动回放","must":["运行隔离检查","报告单手确认和同步时序","测试同刻和双向边界","说明证据限于框架"],"avoid":["声称实机手感通过","声称某游戏已正确计分"],"reference":"references/motion-debugging.md"},
   {"id":"short-swing","prompt":"老游戏的规则明确为两手短挥同步立即计分，只评审是否重复。","route":"按原玩法评审","must":["保留短挥语义","检查冷却、回摆和配对消费"],"avoid":["用整圈时刻强制判错","改为完整转圈"],"reference":"references/motion-debugging.md"},
-  {"id":"fruit","prompt":"只核对 JoyFruit 的鼠标操作说明。","route":"键位评审","must":["冒险与畅切移动即可切","追浪单击一次出刀一次","对照工程说明和实现"],"avoid":["要求按住左键拖切","修改项目"],"reference":"references/controller.md"}
+  {"id":"fruit","prompt":"只核对 JoyFruit 的鼠标操作说明。","route":"键位评审","must":["冒险与畅切移动即可切","追浪单击一次出刀一次","对照工程说明和实现"],"avoid":["要求按住左键拖切","修改项目"],"reference":"references/controller.md"},
+  {"id":"skill-push","prompt":"已授权把项目 Skill 和 Agent 入口同步到 GitHub，试玩保持现状。","route":"规范同步","must":["检查相对远端 main 的整批路径","核对路径忽略规则","确认 main 已更新、试玩未触发且 playtest 不变"],"avoid":["要求版本清单追齐 main","手动发布","安装个人副本"],"reference":"references/sync.md"},
+  {"id":"skill-mixed","prompt":"前一个本地提交改了游戏，最后一个提交只改 Skill。现在只同步 Skill，不发试玩。","route":"隔离混合改动","must":["检查整批推送差异","说明游戏改动仍会触发发布","基于远端分离规范并保留游戏工作"],"avoid":["只看最后一个提交","直接推送混合提交","跳过游戏检查"],"reference":"references/sync.md"}
 ]
