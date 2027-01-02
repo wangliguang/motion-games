@@ -21,6 +21,7 @@ const SEA := preload("res://games/fruit/assets/textures/sea.png")
 const INK := Color("0c3152")
 const GOLD := Color("ffdc45")
 const PAPER := Color("fffdf2")
+var app_name: String = ProjectSettings.get_setting("application/config/name")
 var selected := 0
 var active: Node
 var controls: Node
@@ -68,7 +69,7 @@ func show_lobby() -> void:
 		controls = null
 		active = null
 	get_window().content_scale_size = Vector2i(1280,720)
-	get_window().title = "体感乐园 · 试玩" if simulation else "体感乐园"
+	get_window().title = app_name + (" · 试玩" if simulation else "")
 	_sync_pointer()
 	stick_held = false
 	queue_redraw()
@@ -167,7 +168,7 @@ func _draw() -> void:
 	if active: return
 	draw_texture_rect(SEA, Rect2(0,0,1280,720), false)
 	draw_rect(Rect2(0,0,1280,720),Color("06406c40"))
-	label("体感乐园", 640, 94, 68, PAPER, 12)
+	label(app_name, 640, 94, 68, PAPER, 12)
 	for i in visible_games():
 		var game: Dictionary = GAMES[i]
 		var r := card_rect(i)

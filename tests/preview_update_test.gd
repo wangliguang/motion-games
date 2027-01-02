@@ -38,11 +38,11 @@ func run() -> void:
 	var release := args[1]
 	var player := "/Library/Caches/cn.wangliguang.motiongames.preview/体感乐园"
 	check(Updater.is_preview(folder + player, folder), "识别试玩缓存运行程序")
-	check(not Updater.is_preview(folder + "/正式版.app/Contents/MacOS/体感乐园", folder), "不影响正式包")
+	check(not Updater.is_preview(folder + "/正式版.app/Contents/MacOS/广仔游戏屋", folder), "不影响正式包")
 	check(not Updater.is_preview(folder + player, "/other"), "不影响其他用户")
 	var updater := TestUpdater.new()
 	updater.cache = folder.path_join("cache")
-	updater.bundle = folder.path_join("体感乐园·云端试玩.app")
+	updater.bundle = folder.path_join("广仔游戏屋·云端试玩.app")
 	root.add_child(updater)
 	var running := updater.cache.path_join("running.json")
 	var initial: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(running))

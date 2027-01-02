@@ -404,7 +404,10 @@ func run() -> void:
 	lobby = load("res://hub/lobby.tscn").instantiate()
 	root.add_child(lobby)
 	await process_frame
-	if OS.get_cmdline_user_args().has("--playtest"):
+	var playtest := OS.get_cmdline_user_args().has("--playtest")
+	check(root.title == ("广仔游戏屋 · 试玩" if playtest else "广仔游戏屋"), "合集窗口标题")
+	check(OS.get_user_data_dir().get_file() == "体感乐园", "沿用原合集的存档目录")
+	if playtest:
 		check(lobby.simulation and not lobby.guide.visible, "试玩启动应直接启用模拟")
 		tap(KEY_RIGHT)
 		check(lobby.selected == 1, "试玩启动后方向键生效")

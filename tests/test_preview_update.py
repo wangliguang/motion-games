@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def exercise(folder):
     cache = folder / 'cache'
     cache.mkdir()
-    app = folder / '体感乐园·云端试玩.app'
+    app = folder / '广仔游戏屋·云端试玩.app'
     launch = app / 'Contents/MacOS/launch'
     launch.parent.mkdir(parents=True)
     remote = folder / 'repo'
