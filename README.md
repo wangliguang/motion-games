@@ -60,6 +60,14 @@ Mac 双击「体感乐园·云端试玩」，直接全屏进入游戏列表。�
 
 旧启动器内置更新地址，单独更新游戏包无法切换下载地址。若以前单独启动了自动检查工具，在旧工具的终端里按 **Control + C** 停止它。
 
+### 用 AI 助手开发
+
+普通 `git clone` 已包含[体感游戏 Skill](.agents/skills/godot-motion-game-asset-pipeline/SKILL.md)和全部指南。打开仓库根目录，支持项目技能的工具可直接选择 `godot-motion-game-asset-pipeline`。其他能读取文件的 Agent 可使用这句提示。
+
+> 请先读仓库根目录的 AGENTS.md 和 .agents/skills/godot-motion-game-asset-pipeline/SKILL.md，再按任务选择指南。
+
+Skill 随本仓库更新。使用 `git pull --ff-only` 获取当前跟踪分支的更新，或直接在[项目目录](.agents/skills/godot-motion-game-asset-pipeline/)修改并提交。详见[维护与离线检查](.agents/skills/godot-motion-game-asset-pipeline/references/sync.md)。读取规范无需初始化子模块或安装个人技能。
+
 ### 维护更新
 
 推送到 main 后，GitHub Actions 执行测试、导出、资源检查和试启动，再用内置令牌把 motion.pck 和 version.json 发布到同仓库 playtest。无需跨仓库密钥。检查 [版本清单](https://github.com/wangliguang/motion-games/blob/playtest/version.json) 中的 commit 与 main 一致。running.json 的 id 对应 playtest 提交，version 对应源码提交前八位。

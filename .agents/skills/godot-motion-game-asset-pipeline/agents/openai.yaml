@@ -1,0 +1,13 @@
+interface:
+  display_name: "Godot 体感游戏开发助手"
+  short_description: "开发与评审体感游戏，用回放验证 Joy-Con 识别、误触和反馈节奏"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  default_prompt: "使用 $godot-motion-game-asset-pipeline，先确认项目范围和任务类型，按需研究玩法、复现问题或评审现状，分开报告回放和实机证据。"
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

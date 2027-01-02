@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "rule": "左右手分别完成一圈，完成时差不超过 200 ms，每对计一次",
+  "sample_ms": 20,
+  "period_samples": 24,
+  "amplitude_rad_s": 4.0,
+  "rest_after_ms": 1200,
+  "pair_window_ms": 200,
+  "cases": [
+    {"id": "rest", "label": "静止 60 秒", "signal": "rest", "samples": 3000, "expected": 0},
+    {"id": "pulse", "label": "双腕各一个样本", "signal": "constant", "samples": 1, "expected": 0},
+    {"id": "constant", "label": "双腕各两个恒向样本", "signal": "constant", "samples": 2, "expected": 0},
+    {"id": "quarter", "label": "四分之一圈急停", "signal": "circle", "samples": 7, "expected": 0},
+    {"id": "half", "label": "半圈急停", "signal": "circle", "samples": 13, "expected": 0},
+    {"id": "return", "label": "半圈原路折返", "signal": "reverse", "samples": 25, "expected": 0},
+    {"id": "left", "label": "仅左手转一圈", "signal": "left", "samples": 25, "expected": 0},
+    {"id": "right", "label": "仅右手转一圈", "signal": "right", "samples": 25, "expected": 0},
+    {"id": "full", "label": "完整一圈", "signal": "circle", "samples": 25, "expected": 1},
+    {"id": "ten", "label": "连续十圈", "signal": "circle", "samples": 241, "expected": 10},
+    {"id": "hundred", "label": "连续一百圈", "signal": "circle", "samples": 2401, "expected": 100}
+  ],
+  "pair_cases": [
+    {"id": "same", "left_ms": 1000, "right_ms": 1000, "expected": 1},
+    {"id": "reverse_inside", "left_ms": 1199, "right_ms": 1000, "expected": 1},
+    {"id": "inside", "left_ms": 1000, "right_ms": 1199, "expected": 1},
+    {"id": "edge", "left_ms": 1000, "right_ms": 1200, "expected": 1},
+    {"id": "outside", "left_ms": 1000, "right_ms": 1201, "expected": 0},
+    {"id": "reverse_edge", "left_ms": 1200, "right_ms": 1000, "expected": 1},
+    {"id": "reverse_outside", "left_ms": 1201, "right_ms": 1000, "expected": 0}
+  ]
+}
