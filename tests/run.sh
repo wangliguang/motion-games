@@ -7,7 +7,7 @@ GODOT="$GODOT" python3 tests/test_preview_update.py
 logs=$(mktemp -d)
 echo "$logs"
 failed=0
-for f in games/rope/tests/{daily_test,flow,cup_test,rush}.gd games/fruit/tests/test_*.gd tests/monster_test.gd tests/lobby_test.gd playtest; do
+for f in games/rope/tests/{daily_test,flow,cup_test,rush}.gd games/fruit/tests/test_*.gd tests/monster_test.gd tests/cloud_post_test.gd tests/lobby_test.gd playtest; do
   log="$logs/$(basename "$f").log"
   echo "$f"
   args=(--script "$f")

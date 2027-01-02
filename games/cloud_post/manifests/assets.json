@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "project": "七号云朵邮局",
+  "defaults": {
+    "engine": "Godot 4.8",
+    "style": "微缩绒布世界",
+    "budget": "新资源小于 26 MiB",
+    "search": "自制，复用项目音效",
+    "fallback": "按美术规范重新生成同规格切片",
+    "validation": "../docs/asset-validation-report.md"
+  },
+  "assets": [
+    {"id": "cover", "group": "art", "path": "art/cover.png", "spec": "1672×941 PNG", "binding": "view.gd", "use": "大厅封面与标题画面"},
+    {"id": "yard", "group": "art", "path": "art/yard.png", "spec": "1672×941 PNG", "binding": "view.gd", "use": "草地邮筒与浮岛"},
+    {"id": "sky", "group": "art", "path": "art/sky.png", "spec": "1672×941 PNG", "binding": "view.gd", "use": "滚动飞行天空"},
+    {"id": "night", "group": "art", "path": "art/night.png", "spec": "1671×941 PNG", "binding": "view.gd", "use": "晚安小屋"},
+    {"id": "room", "group": "art", "path": "art/room.png", "spec": "1672×941 PNG", "binding": "view.gd", "use": "换装小屋"},
+    {"id": "card", "group": "art", "path": "art/card.png", "spec": "1536×1024 PNG", "binding": "view.gd", "use": "七岁贺卡"},
+    {"id": "panda", "group": "art", "path": "art/panda.png", "spec": "1536×1024 PNG", "binding": "view.gd", "use": "栗栗六帧，待机、行走与拥抱"},
+    {"id": "whale", "group": "art", "path": "art/whale.png", "spec": "1536×1024 PNG", "binding": "view.gd", "use": "泡泡六帧，待机、说话、游动、拥抱和喷嚏等"},
+    {"id": "props", "group": "art", "path": "art/props.png", "spec": "1448×1086 PNG", "binding": "view.gd", "use": "气球、信、抱枕、星星与云道具图集"},
+    {"id": "plane", "group": "art", "path": "art/plane.png", "spec": "1671×941 PNG", "binding": "view.gd", "use": "纸飞机与栗栗"},
+    {"id": "hello", "group": "speech", "path": "audio/hello.wav", "spec": "32000 Hz WAV 2.10 s", "binding": "sound.gd", "use": "Hello!"},
+    {"id": "please", "group": "speech", "path": "audio/please.wav", "spec": "32000 Hz WAV 2.00 s", "binding": "sound.gd", "use": "Red, please!"},
+    {"id": "red", "group": "speech", "path": "audio/red.wav", "spec": "32000 Hz WAV 0.65 s", "binding": "sound.gd", "use": "Red"},
+    {"id": "blue", "group": "speech", "path": "audio/blue.wav", "spec": "32000 Hz WAV 1.37 s", "binding": "sound.gd", "use": "Blue"},
+    {"id": "thanks", "group": "speech", "path": "audio/thanks.wav", "spec": "32000 Hz WAV 1.95 s", "binding": "sound.gd", "use": "Red! Thank you!"},
+    {"id": "sneeze", "group": "speech", "path": "audio/sneeze.wav", "spec": "32000 Hz WAV 1.56 s", "binding": "sound.gd", "use": "喷嚏"},
+    {"id": "fly", "group": "speech", "path": "audio/fly.wav", "spec": "32000 Hz WAV 2.00 s", "binding": "sound.gd", "use": "Let's fly!"},
+    {"id": "letter", "group": "speech", "path": "audio/letter.wav", "spec": "32000 Hz WAV 1.95 s", "binding": "sound.gd", "use": "A letter!"},
+    {"id": "up", "group": "speech", "path": "audio/up.wav", "spec": "32000 Hz WAV 1.94 s", "binding": "sound.gd", "use": "Up!"},
+    {"id": "down", "group": "speech", "path": "audio/down.wav", "spec": "32000 Hz WAV 2.00 s", "binding": "sound.gd", "use": "Down!"},
+    {"id": "yours", "group": "speech", "path": "audio/yours.wav", "spec": "32000 Hz WAV 2.04 s", "binding": "sound.gd", "use": "For you!"},
+    {"id": "did_it", "group": "speech", "path": "audio/did_it.wav", "spec": "32000 Hz WAV 1.98 s", "binding": "sound.gd", "use": "We did it!"},
+    {"id": "birthday", "group": "speech", "path": "audio/birthday.wav", "spec": "32000 Hz WAV 2.00 s", "binding": "sound.gd", "use": "Happy seventh birthday!"},
+    {"id": "sleep", "group": "speech", "path": "audio/sleep.wav", "spec": "32000 Hz WAV 1.95 s", "binding": "sound.gd", "use": "Good night!"},
+    {"id": "breeze", "group": "music", "path": "audio/breeze.ogg", "spec": "44100 Hz OGG 48 s", "binding": "sound.gd", "use": "循环配乐"},
+    {"id": "ui_pop", "group": "shared", "path": "../fruit/assets/audio/ui_pop.wav", "spec": "WAV", "binding": "sound.gd", "use": "选择"},
+    {"id": "whoosh", "group": "shared", "path": "../fruit/assets/audio/whoosh.wav", "spec": "WAV", "binding": "sound.gd", "use": "风声"},
+    {"id": "double", "group": "shared", "path": "../fruit/assets/audio/double.wav", "spec": "WAV", "binding": "sound.gd", "use": "星光"}
+  ]
+}

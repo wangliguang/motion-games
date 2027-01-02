@@ -1,0 +1,10 @@
+{
+  "date": "2027-01-02",
+  "scope": "家庭试玩，无外购。生成条款及分发要求在商业发行前复核。",
+  "sources": [
+    {"group":"art","source":"ImageGen，本作设计和配套角色生成记录","processing":"保留 PNG，Godot 运行时裁切和换色","plan":"unknown","license":"unknown","commercial_use":"unknown","attribution":"unknown"},
+    {"group":"speech","source":"Sound，英语目录音色，独立生成台词和喷嚏","processing":"分句裁切，增益调整，个别语速调整，编码为 WAV","plan":"unknown","license":"unknown","commercial_use":"unknown","attribution":"unknown"},
+    {"group":"music","source":"Sound，本作原创器乐，无外部录音","processing":"OGG 循环，配音时降低音量","plan":"unknown","license":"unknown","commercial_use":"unknown","attribution":"unknown"},
+    {"group":"shared","source":"../../fruit/manifests/licenses.json 和 ../../fruit/LICENSES.md","processing":"引用项目已有短音效","license":"见来源，Sound 部分待核实","commercial_use":"unknown"}
+  ]
+}

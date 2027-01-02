@@ -84,12 +84,12 @@ func check_selection_sound() -> void:
 	var pitch := sound.pitch_scale
 	var playback := sound.get_stream_playback()
 	key_event(KEY_RIGHT,true,false,false,true)
-	hover(640,300)
+	hover(487,300)
 	check(lobby.selected == 1 and sound.get_stream_playback() == playback, "长按或悬停在原卡片上不重播")
 	tap(KEY_LEFT)
 	check(lobby.selected == 0 and sound.playing and sound.pitch_scale < pitch, "向左选择时播放较低提示音")
 	sound.stop()
-	hover(640,300)
+	hover(487,300)
 	check(lobby.selected == 1 and sound.playing, "悬停选中另一张卡片播放一次")
 	sound.stop()
 	button(JOY_BUTTON_DPAD_LEFT)
@@ -300,12 +300,13 @@ func check_fruit_keys() -> void:
 
 func check_monster_keys() -> void:
 	tap(KEY_LEFT)
-	check(lobby.selected == 2 and lobby.visible_games() == [0,1,2], "三张卡片都能看见，向左循环选怪兽")
+	tap(KEY_LEFT)
+	check(lobby.selected == 2 and lobby.visible_games() == [0,1,2,3], "四张卡片同屏，可选怪兽")
 	tap(KEY_K,true)
 	check_guide(&"lobby","选中的游戏",["合击"])
 	tap(KEY_B)
 	await shot("monster-card")
-	click(1048,300)
+	click(793,300)
 	var game := lobby.controls as MonsterGame
 	var b := game.battle
 	check(game.simulation and game.settings.path.is_empty() and game.can_restart_for_update(), "怪兽模拟不写正式设置")
@@ -366,6 +367,27 @@ func check_monster_keys() -> void:
 	await process_frame
 	check(lobby.active == null and lobby.selected == 2 and not is_instance_valid(game), "返回大厅释放场景")
 	tap(KEY_RIGHT)
+	await check_cloud_post()
+	tap(KEY_RIGHT)
+
+func check_cloud_post() -> void:
+	check(lobby.selected == 3, "怪兽右侧是邮局")
+	click(1099,300)
+	var post := lobby.controls
+	check(post.simulation and post.page == "title" and post.journal.path.is_empty(), "邮局模拟存档隔离")
+	tap(KEY_ENTER)
+	check(post.page == "hello" and post.hug == 0, "开始键不会触发拥抱")
+	tap(KEY_K,true)
+	check_guide(&"cloud_post","兔子云",["合击","挥刀","转腕"])
+	check(post.panel == "pause", "打开说明会暂停送信")
+	tap(KEY_B)
+	tap(KEY_A)
+	tap(KEY_ESCAPE)
+	tap(KEY_B)
+	check(post.page == "title", "暂停 B 回邮局")
+	tap(KEY_B)
+	await process_frame
+	check(lobby.active == null and not is_instance_valid(post), "邮局释放输入、声音与场景")
 
 func check_guide(expected: StringName, included: String, excluded: Array) -> void:
 	var current: StringName = lobby.guide.page_id()
@@ -433,7 +455,7 @@ func run() -> void:
 	check(lobby.active != null and lobby.active.has_node("Game"), "大厅加号进入选中的游戏")
 	tap(KEY_K,true)
 	tap(KEY_BACKSPACE)
-	hover(640,300)
+	hover(487,300)
 	check(lobby.selected == 0,"纯手柄模式忽略鼠标移动")
 	tap(KEY_K,true)
 	tap(KEY_ENTER)
@@ -533,7 +555,7 @@ func run() -> void:
 	tap(KEY_B)
 	tap(KEY_TAB)
 	await process_frame
-	click(640,300)
+	click(487,300)
 	check(lobby.active != null and lobby.active.has_node("GameHud"),"鼠标进入 JoyFruit")
 	click(650,780)
 	check(lobby.controls._state == 1 and lobby.controls._last_mode == FruitSlicer.Mode.ZEN, "鼠标进入畅切")
@@ -547,6 +569,7 @@ func run() -> void:
 	tap(KEY_A)
 	tap(KEY_ENTER)
 	check(not lobby.simulation and lobby.active == null,"退出模拟并恢复默认")
+	button(JOY_BUTTON_DPAD_LEFT)
 	button(JOY_BUTTON_DPAD_LEFT)
 	button(JOY_BUTTON_A)
 	check(lobby.controls.connecting(), "怪兽无设备显示连接")
